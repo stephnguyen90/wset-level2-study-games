@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WSET Level 2 — Study Suite</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0E0A0C; --parchment: #F5EFE0; --wine-mid: #8C2438;
+  --gold: #B8892A; --gold-bright: #D4A84B; --gray: #7A6E66;
+  --border: rgba(184,137,42,0.22);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Mono', monospace; background: var(--ink); color: var(--parchment);
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 2rem 1.5rem; overflow-x: hidden;
+}
+.bg { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 80% 60% at 15% 15%, #2A0810 0%, transparent 55%),
+    radial-gradient(ellipse 60% 50% at 85% 80%, #1A0420 0%, transparent 55%), #0E0A0C; }
+.bg::after { content: ''; position: absolute; inset: 0; opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+.content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; }
+.eyebrow { font-size: 0.62rem; letter-spacing: 0.38em; text-transform: uppercase; color: var(--gold);
+  border-top: 1px solid var(--gold); border-bottom: 1px solid var(--gold);
+  padding: 0.38rem 1.2rem; margin-bottom: 1.4rem; }
+.title { font-family: 'Cormorant Garamond', serif; font-size: clamp(4rem, 14vw, 9rem);
+  font-weight: 700; line-height: 0.82; text-align: center; color: var(--parchment);
+  letter-spacing: -0.02em; margin-bottom: 0.6rem; }
+.title em { font-style: italic; color: var(--gold-bright); }
+.subtitle { font-size: 0.7rem; color: var(--gray); letter-spacing: 0.16em;
+  text-transform: uppercase; margin-bottom: 3.5rem; text-align: center; }
+.cards { display: flex; gap: 1.2rem; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 680px; }
+a.card {
+  flex: 1; min-width: 240px; max-width: 310px;
+  background: rgba(245,239,224,0.04); border: 1px solid var(--border); border-radius: 6px;
+  padding: 2.2rem 2rem; text-decoration: none; color: inherit;
+  transition: all 0.28s cubic-bezier(0.4,0,0.2,1);
+  position: relative; overflow: hidden; text-align: center;
+  display: flex; flex-direction: column; align-items: center;
+}
+a.card::before { content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(184,137,42,0.13) 0%, transparent 70%);
+  opacity: 0; transition: opacity 0.28s; }
+a.card::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--wine-mid), var(--gold-bright), var(--wine-mid));
+  transform: scaleX(0); transition: transform 0.3s ease; }
+a.card:hover { transform: translateY(-6px); border-color: rgba(184,137,42,0.55); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+a.card:hover::before { opacity: 1; }
+a.card:hover::after { transform: scaleX(1); }
+.card-icon { font-size: 3rem; margin-bottom: 1.1rem; }
+.card-name { font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; font-weight: 700;
+  color: var(--parchment); margin-bottom: 0.2rem; line-height: 1; }
+.card-name em { font-style: italic; color: var(--gold-bright); }
+.card-tag { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.18em; color: var(--gold); margin-bottom: 0.9rem; }
+.card-desc { font-size: 0.73rem; color: var(--gray); line-height: 1.75; }
+.card-cta { display: flex; align-items: center; gap: 0.4rem; margin-top: 1.4rem;
+  font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-bright);
+  border-top: 1px solid rgba(184,137,42,0.2); padding-top: 1.1rem;
+  width: 100%; justify-content: center; transition: gap 0.2s; }
+a.card:hover .card-cta { gap: 0.75rem; }
+.divider { width: 1px; background: rgba(184,137,42,0.18); align-self: stretch; display: none; }
+@media(min-width: 560px) { .divider { display: block; } }
+.footer { margin-top: 3rem; text-align: center; font-size: 0.6rem; color: var(--gray);
+  letter-spacing: 0.1em; opacity: 0.45; line-height: 2.2; }
+kbd { border: 1px solid rgba(255,255,255,0.15); padding: 0.1rem 0.4rem;
+  border-radius: 2px; font-size: 0.9em; font-family: 'DM Mono', monospace; }
+@keyframes rise { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.eyebrow  { animation: rise 0.5s ease 0.05s both; }
+.title    { animation: rise 0.5s ease 0.15s both; }
+.subtitle { animation: rise 0.5s ease 0.22s both; }
+.cards    { animation: rise 0.5s ease 0.32s both; }
+.footer   { animation: rise 0.5s ease 0.44s both; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="content">
+  <div class="eyebrow">WSET Level 2 · Study Suite</div>
+  <h1 class="title">Study<br><em>Time</em></h1>
+  <p class="subtitle">Choose your study mode</p>
+  <div class="cards">
+    <a class="card" href="wset-trivia-v2.html">
+      <div class="card-icon">🍷</div>
+      <div class="card-name">Trivia<br><em>Night</em></div>
+      <div class="card-tag">Multiplayer · Quiz Game</div>
+      <p class="card-desc">100 questions across grapes, regions, numbers &amp; styles. Add players, pick a topic, race the clock, earn streak bonuses.</p>
+      <div class="card-cta">Play Now →</div>
+    </a>
+    <div class="divider"></div>
+    <a class="card" href="wset-flashcards.html">
+      <div class="card-icon">🃏</div>
+      <div class="card-name">Flash<br><em>Cards</em></div>
+      <div class="card-tag">Solo Study · Spaced Review</div>
+      <p class="card-desc">90+ cards across 6 decks. Flip, rate yourself, track mastery per card. Search, add custom cards, and focus on weak spots.</p>
+      <div class="card-cta">Study Now →</div>
+    </a>
+  </div>
+  <div class="footer">
+    All three files must be in the same folder &nbsp;·&nbsp; WSET Level 2 Award in Wines<br>
+    <kbd>T</kbd> Trivia &nbsp;·&nbsp; <kbd>F</kbd> Flashcards
+  </div>
+</div>
+<script>
+document.addEventListener('keydown', e => {
+  if (e.key === 't' || e.key === 'T') window.location.href = 'wset-trivia-v2.html';
+  if (e.key === 'f' || e.key === 'F') window.location.href = 'wset-flashcards.html';
+});
+</script>
+</body>
+</html>

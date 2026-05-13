@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WSET Level 2 — Trivia Night</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0E0A0C;
+    --parchment: #F5EFE0;
+    --aged: #D9CEBC;
+    --wine: #6B1A2C;
+    --wine-deep: #3E0D19;
+    --wine-mid: #8C2438;
+    --gold: #B8892A;
+    --gold-bright: #D4A84B;
+    --gold-pale: #F0D890;
+    --sage: #4A6741;
+    --sage-light: #7EA874;
+    --error: #8C2020;
+    --gray: #7A6E66;
+    --card: rgba(245,239,224,0.05);
+    --border: rgba(184,137,42,0.22);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--ink);
+    color: var(--parchment);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── BACKGROUND ── */
+  .bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 90% 70% at 10% 10%, #2A0810 0%, transparent 55%),
+      radial-gradient(ellipse 70% 60% at 90% 85%, #1A0420 0%, transparent 55%),
+      radial-gradient(ellipse 50% 50% at 50% 50%, #1B0810 0%, transparent 60%),
+      #0E0A0C;
+  }
+  .bg::before {
+    content: '';
+    position: absolute; inset: 0; opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg width='200' height='200' viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='100' cy='100' r='80' fill='none' stroke='%23ffffff' stroke-width='0.5'/%3E%3Ccircle cx='100' cy='100' r='50' fill='none' stroke='%23ffffff' stroke-width='0.3'/%3E%3Cline x1='20' y1='100' x2='180' y2='100' stroke='%23ffffff' stroke-width='0.3'/%3E%3Cline x1='100' y1='20' x2='100' y2='180' stroke='%23ffffff' stroke-width='0.3'/%3E%3C/svg%3E");
+    background-size: 300px 300px;
+  }
+
+  .screen { position: relative; z-index: 1; display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; }
+
+  /* ── TYPE ── */
+  h1, h2, h3, .serif { font-family: 'Cormorant Garamond', serif; }
+
+  /* ── LOBBY ── */
+  #lobby { gap: 2rem; }
+
+  .masthead {
+    text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 0.6rem;
+  }
+  .masthead-eyebrow {
+    font-size: 0.65rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border-top: 1px solid var(--gold);
+    border-bottom: 1px solid var(--gold);
+    padding: 0.4rem 1.2rem;
+  }
+  .masthead-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.5rem, 10vw, 6.5rem);
+    font-weight: 700;
+    line-height: 0.85;
+    color: var(--parchment);
+    letter-spacing: -0.02em;
+  }
+  .masthead-title em {
+    font-style: italic;
+    color: var(--gold-bright);
+  }
+  .masthead-sub {
+    font-size: 0.7rem;
+    color: var(--gray);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: rgba(245,239,224,0.04);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.8rem;
+    width: 100%; max-width: 560px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(180deg, var(--gold) 0%, var(--wine-mid) 100%);
+  }
+  .card-label {
+    font-size: 0.58rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid rgba(184,137,42,0.15);
+  }
+
+  /* Players */
+  .players-grid {
+    display: flex; flex-wrap: wrap; gap: 0.6rem;
+    min-height: 52px;
+    margin-bottom: 1rem;
+  }
+  .player-chip {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: rgba(184,137,42,0.1);
+    border: 1px solid rgba(184,137,42,0.25);
+    border-radius: 2px;
+    padding: 0.4rem 0.6rem 0.4rem 0.8rem;
+    font-size: 0.78rem;
+    animation: chipIn 0.25s ease;
+    position: relative;
+    cursor: default;
+  }
+  .player-chip .av { font-size: 1rem; }
+  .player-chip .nm { color: var(--parchment); }
+  .player-chip .rm {
+    background: none; border: none; color: var(--gray);
+    cursor: pointer; font-size: 1rem; line-height: 1;
+    transition: color 0.15s; padding: 0 2px;
+  }
+  .player-chip .rm:hover { color: #ff7070; }
+  @keyframes chipIn { from { transform: scale(0.85) translateY(4px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+
+  .add-row { display: flex; gap: 0.5rem; }
+  .input-field {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 3px;
+    padding: 0.65rem 1rem;
+    color: var(--parchment);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--gold); }
+  .input-field::placeholder { color: var(--gray); }
+
+  /* Settings */
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .setting-item label {
+    display: block; font-size: 0.58rem; text-transform: uppercase;
+    letter-spacing: 0.18em; color: var(--gray); margin-bottom: 0.4rem;
+  }
+  .setting-item select {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 3px;
+    padding: 0.6rem 0.8rem;
+    color: var(--parchment);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    outline: none; cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .setting-item select:focus { border-color: var(--gold); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    border: none; cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    transition: all 0.18s;
+    letter-spacing: 0.04em;
+    border-radius: 3px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 100%);
+    color: var(--ink);
+    padding: 1rem 2rem;
+    width: 100%;
+    font-size: 0.88rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(184,137,42,0.35); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-sm {
+    padding: 0.6rem 1rem;
+    background: rgba(184,137,42,0.12);
+    color: var(--gold);
+    border: 1px solid rgba(184,137,42,0.28);
+  }
+  .btn-sm:hover { background: rgba(184,137,42,0.22); }
+  .btn-ghost {
+    background: transparent; color: var(--gray);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 0.65rem 1.2rem;
+  }
+  .btn-ghost:hover { color: var(--parchment); border-color: rgba(255,255,255,0.25); }
+  .btn-next {
+    background: linear-gradient(135deg, var(--wine-mid) 0%, var(--wine-deep) 100%);
+    color: var(--parchment);
+    border: 1px solid rgba(184,137,42,0.2);
+    padding: 0.75rem 2rem;
+  }
+  .btn-next:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(110,26,44,0.4); }
+
+  /* ── LOADING ── */
+  #loading { gap: 2.5rem; text-align: center; }
+  .glass-icon {
+    width: 70px; height: 70px; margin: 0 auto;
+    animation: sway 2.2s ease-in-out infinite;
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-6deg) translateY(0); }
+    50% { transform: rotate(6deg) translateY(-4px); }
+  }
+  .loading-h {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem; font-style: italic;
+    color: var(--parchment);
+  }
+  .loading-p { color: var(--gray); font-size: 0.75rem; letter-spacing: 0.1em; }
+  .dot-flash::after {
+    content: '';
+    animation: dotflash 1.6s steps(4, end) infinite;
+  }
+  @keyframes dotflash { 0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'} }
+
+  /* ── GAME SCREEN ── */
+  #game {
+    justify-content: flex-start;
+    padding: 1.2rem 1.5rem 2rem;
+    gap: 0;
+  }
+
+  /* Top bar */
+  .top-bar {
+    width: 100%; max-width: 820px; margin: 0 auto 1rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .cat-tag {
+    font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 0.28rem 0.7rem;
+    border: 1px solid rgba(184,137,42,0.3);
+    color: var(--gold);
+    border-radius: 1px;
+    white-space: nowrap;
+  }
+  .prog-wrap { flex: 1; height: 3px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--wine-mid), var(--gold)); border-radius: 99px; transition: width 0.5s ease; }
+  .q-num { font-size: 0.7rem; color: var(--gray); white-space: nowrap; }
+
+  /* Timer */
+  .timer-wrap { flex-shrink: 0; width: 46px; height: 46px; position: relative; }
+  .timer-wrap svg { transform: rotate(-90deg); }
+  .t-track { fill: none; stroke: rgba(255,255,255,0.07); stroke-width: 3; }
+  .t-fill { fill: none; stroke: var(--gold-bright); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.3s; }
+  .t-label {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem; font-weight: 500; color: var(--parchment);
+  }
+
+  /* Scoreboard */
+  .scoreboard {
+    width: 100%; max-width: 820px; margin: 0 auto 1.2rem;
+    display: flex; gap: 0.5rem; flex-wrap: wrap;
+  }
+  .s-chip {
+    display: flex; align-items: center; gap: 0.45rem;
+    background: rgba(245,239,224,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 2px;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.75rem;
+    transition: all 0.3s;
+  }
+  .s-av { font-size: 0.9rem; }
+  .s-name { color: var(--gray); }
+  .s-pts { color: var(--gold); font-weight: 500; margin-left: 0.15rem; }
+  .s-chip.active {
+    border-color: var(--gold);
+    background: rgba(184,137,42,0.1);
+    box-shadow: 0 0 14px rgba(184,137,42,0.18);
+  }
+  .s-chip.active .s-name { color: var(--parchment); }
+  .active-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--gold); display: none;
+    animation: blink 1.2s ease infinite;
+  }
+  .s-chip.active .active-dot { display: block; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+  /* Question card */
+  .q-card {
+    width: 100%; max-width: 820px; margin: 0 auto 1.2rem;
+    background: rgba(245,239,224,0.035);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 4px;
+    padding: 1.8rem 2.2rem;
+    animation: riseIn 0.38s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .q-card::after {
+    content: '';
+    position: absolute; top: 0; right: 0;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle at top right, rgba(107,26,44,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  @keyframes riseIn { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .turn-badge {
+    font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 0.9rem;
+    display: flex; align-items: center; gap: 0.4rem;
+  }
+  .q-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.3rem, 3.5vw, 1.9rem);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--parchment);
+    margin-bottom: 1.4rem;
+  }
+
+  /* Options */
+  .opts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+  }
+  @media(max-width: 560px) { .opts-grid { grid-template-columns: 1fr; } }
+
+  .opt {
+    display: flex; align-items: center; gap: 0.75rem;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 3px;
+    padding: 0.85rem 1rem;
+    color: var(--parchment);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s;
+    line-height: 1.5;
+  }
+  .opt:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: rgba(184,137,42,0.09);
+    transform: translateX(3px);
+  }
+  .opt-letter {
+    min-width: 26px; height: 26px; border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.07);
+    font-size: 0.7rem; font-weight: 500;
+    color: var(--gray); flex-shrink: 0;
+    transition: all 0.18s;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem;
+  }
+  .opt:hover:not(:disabled) .opt-letter {
+    background: rgba(184,137,42,0.2); color: var(--gold);
+  }
+  .opt.correct {
+    border-color: var(--sage-light) !important;
+    background: rgba(74,103,65,0.2) !important;
+    color: #A8D4A0 !important;
+    animation: pop 0.35s ease;
+  }
+  .opt.correct .opt-letter { background: var(--sage); color: white; }
+  .opt.wrong {
+    border-color: var(--error) !important;
+    background: rgba(140,32,32,0.18) !important;
+    color: #F4A0A0 !important;
+  }
+  .opt.wrong .opt-letter { background: var(--error); color: white; }
+  .opt:disabled { cursor: default; }
+  @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.03)} 100%{transform:scale(1)} }
+
+  /* Explanation */
+  .expl {
+    margin-top: 1.1rem;
+    padding: 0.9rem 1.1rem;
+    border-left: 2px solid var(--gold);
+    background: rgba(184,137,42,0.06);
+    font-size: 0.78rem;
+    color: var(--aged);
+    line-height: 1.7;
+    border-radius: 0 3px 3px 0;
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+  .expl.show { display: block; }
+  .expl .expl-label {
+    font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.18em;
+    color: var(--gold); margin-bottom: 0.4rem;
+  }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Bottom row */
+  .action-row {
+    width: 100%; max-width: 820px; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    animation: fadeIn 0.35s ease;
+  }
+  .fun-fact {
+    flex: 1; font-size: 0.72rem; color: var(--gray); line-height: 1.5;
+    font-style: italic;
+    display: none;
+  }
+  .fun-fact.show { display: block; }
+  .action-btns { display: flex; gap: 0.6rem; flex-shrink: 0; }
+
+  /* ── RESULTS ── */
+  #results { gap: 2rem; }
+  .results-h {
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    font-weight: 700; line-height: 0.9;
+    color: var(--parchment);
+  }
+  .results-h em { font-style: italic; color: var(--gold-bright); }
+
+  .podium {
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 0.5rem; width: 100%; max-width: 480px;
+  }
+  .pod-slot { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; flex: 1; }
+  .pod-av { font-size: 2rem; }
+  .pod-name { font-size: 0.72rem; color: var(--gray); text-align: center; }
+  .pod-pts { font-size: 0.95rem; color: var(--gold); font-weight: 500; }
+  .pod-block {
+    width: 100%; border-radius: 3px 3px 0 0;
+    background: linear-gradient(180deg, rgba(184,137,42,0.2) 0%, rgba(184,137,42,0.06) 100%);
+    border: 1px solid rgba(184,137,42,0.25); border-bottom: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem;
+  }
+  .pod-slot.p1 .pod-block { height: 110px; }
+  .pod-slot.p2 .pod-block { height: 75px; }
+  .pod-slot.p3 .pod-block { height: 50px; }
+
+  .result-list {
+    width: 100%; max-width: 500px;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+  .result-row {
+    display: flex; align-items: center; gap: 1rem;
+    background: rgba(245,239,224,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 3px;
+    padding: 0.85rem 1.1rem;
+    animation: riseIn 0.4s ease both;
+  }
+  .r-rank { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; color: var(--gray); width: 22px; }
+  .r-rank.gold { color: var(--gold); }
+  .r-av { font-size: 1.3rem; }
+  .r-name { flex: 1; font-size: 0.85rem; }
+  .r-acc { font-size: 0.72rem; color: var(--gray); }
+  .r-pts { font-size: 1rem; font-weight: 500; color: var(--gold); }
+
+  /* ── TOASTS ── */
+  .toast-area {
+    position: fixed; top: 1.2rem; right: 1.2rem; z-index: 999;
+    display: flex; flex-direction: column; gap: 0.4rem;
+  }
+  .toast {
+    background: rgba(20,10,14,0.96);
+    border: 1px solid rgba(184,137,42,0.28);
+    border-radius: 3px;
+    padding: 0.7rem 1rem;
+    font-size: 0.78rem;
+    color: var(--parchment);
+    backdrop-filter: blur(10px);
+    animation: toastIn 0.28s ease;
+    max-width: 270px;
+  }
+  @keyframes toastIn { from{transform:translateX(20px);opacity:0} to{transform:translateX(0);opacity:1} }
+
+  /* Confetti */
+  .confetti-p {
+    position: fixed; pointer-events: none; z-index: 9999;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ── STREAK BADGE ── */
+  .streak-badge {
+    font-size: 0.65rem;
+    background: rgba(212,168,75,0.18);
+    border: 1px solid rgba(212,168,75,0.35);
+    border-radius: 99px;
+    padding: 0.1rem 0.45rem;
+    color: var(--gold-bright);
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn { from{transform:scale(0.6);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* ── RESULT ROW UPDATED ── */
+  .r-info { flex: 1; display: flex; flex-direction: column; gap: 0.15rem; }
+  .r-name { font-size: 0.85rem; }
+  .r-sub { font-size: 0.68rem; color: var(--gray); }
+
+  /* ── TABS ── */
+  .tab-bar {
+    display: flex; gap: 0; margin-bottom: 1rem;
+    border-bottom: 1px solid rgba(184,137,42,0.2);
+  }
+  .tab-btn {
+    flex: 1; padding: 0.65rem 1rem;
+    background: none; border: none; border-bottom: 2px solid transparent;
+    color: var(--gray); cursor: pointer;
+    font-family: 'DM Mono', monospace; font-size: 0.75rem;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    transition: all 0.2s;
+    margin-bottom: -1px;
+  }
+  .tab-btn:hover { color: var(--parchment); }
+  .tab-btn.active { color: var(--gold-bright); border-bottom-color: var(--gold-bright); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── STUDY SUMMARY ── */
+  .summary-section { margin-bottom: 1.5rem; }
+  .summary-label {
+    font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 0.8rem;
+    padding-bottom: 0.4rem; border-bottom: 1px solid rgba(184,137,42,0.15);
+  }
+  .cat-breakdown { display: flex; flex-direction: column; gap: 0.6rem; }
+  .cat-row { display: flex; align-items: center; gap: 0.75rem; }
+  .cat-name { font-size: 0.75rem; color: var(--parchment); min-width: 80px; }
+  .cat-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; }
+  .cat-bar { height: 100%; border-radius: 99px; transition: width 0.8s ease; }
+  .cat-pct { font-size: 0.72rem; min-width: 110px; text-align: right; display: flex; gap: 0.4rem; align-items: center; justify-content: flex-end; }
+  .cat-label { font-size: 0.62rem; color: var(--gray); }
+
+  .missed-list { display: flex; flex-direction: column; gap: 0.75rem; max-height: 400px; overflow-y: auto; padding-right: 0.2rem; }
+  .missed-list::-webkit-scrollbar { width: 3px; }
+  .missed-list::-webkit-scrollbar-track { background: transparent; }
+  .missed-list::-webkit-scrollbar-thumb { background: rgba(184,137,42,0.3); border-radius: 99px; }
+
+  .missed-card {
+    background: rgba(245,239,224,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-left: 2px solid var(--error);
+    border-radius: 3px;
+    padding: 0.9rem 1rem;
+    animation: riseIn 0.4s ease;
+  }
+  .missed-card:has(.skip) { border-left-color: var(--gold); }
+  .missed-meta { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+  .missed-cat { font-size: 0.58rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray); }
+  .missed-tag { font-size: 0.58rem; padding: 0.15rem 0.4rem; border-radius: 2px; }
+  .missed-tag.wrong { background: rgba(140,32,32,0.25); color: #F4A0A0; }
+  .missed-tag.skip { background: rgba(184,137,42,0.15); color: var(--gold); }
+  .missed-player { font-size: 0.68rem; color: var(--gray); margin-left: auto; }
+  .missed-q { font-family: 'Cormorant Garamond', serif; font-size: 1rem; color: var(--parchment); margin-bottom: 0.5rem; line-height: 1.4; }
+  .missed-answer { font-size: 0.75rem; color: var(--sage-light); margin-bottom: 0.35rem; }
+  .missed-expl { font-size: 0.72rem; color: var(--gray); line-height: 1.6; font-style: italic; }
+
+  /* ── CHEAT SHEET ── */
+  .cs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1rem;
+  }
+  .cs-card {
+    background: rgba(245,239,224,0.04);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.2rem 1.4rem;
+    position: relative; overflow: hidden;
+  }
+  .cs-card::before {
+    content:''; position:absolute; top:0; left:0;
+    width:3px; height:100%;
+    background: linear-gradient(180deg, var(--gold) 0%, var(--wine-mid) 100%);
+  }
+  .cs-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem; font-weight: 600;
+    color: var(--parchment); margin-bottom: 0.8rem;
+  }
+  .cs-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+  .cs-table th {
+    color: var(--gold); font-weight: 500;
+    text-align: left; padding: 0.25rem 0.4rem 0.25rem 0;
+    border-bottom: 1px solid rgba(184,137,42,0.2);
+    font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .cs-table td {
+    padding: 0.28rem 0.4rem 0.28rem 0;
+    color: var(--aged); border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: top; line-height: 1.5;
+  }
+  .cs-table td:first-child { color: var(--parchment); min-width: 140px; }
+  .cs-table tr:last-child td { border-bottom: none; }
+  .cs-sub {
+    font-size: 0.68rem; color: var(--gray); margin-top: 0.7rem;
+    line-height: 1.6; font-style: italic;
+    border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.6rem;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+<div class="toast-area" id="toastArea"></div>
+
+<!-- ══════════ LOBBY ══════════ -->
+<div class="screen active" id="lobby">
+  <div class="masthead">
+    <div class="masthead-eyebrow">Level 2 Award in Wines</div>
+    <h1 class="masthead-title">WSET<br><em>Trivia</em></h1>
+    <p class="masthead-sub">Study together · Learn together · Pass together</p>
+    <div style="display:flex;gap:0.6rem;margin-top:0.5rem">
+      <button class="btn btn-sm" onclick="showScreen('cheatsheet')" style="font-size:0.68rem">📖 Cheat Sheet</button>
+      <button class="btn btn-sm" onclick="showScreen('hiscores')" style="font-size:0.68rem">🏆 High Scores</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">👥 Players</div>
+    <div class="players-grid" id="playersGrid"></div>
+    <div class="add-row">
+      <input class="input-field" id="nameIn" placeholder="Enter player name…" maxlength="18" />
+      <button class="btn btn-sm" onclick="addPlayer()">+ Add</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">⚙️ Game Settings</div>
+    <div class="settings-grid">
+      <div class="setting-item">
+        <label>Questions</label>
+        <select id="numQ">
+          <option value="5">5 — Quick Round</option>
+          <option value="10" selected>10 — Standard</option>
+          <option value="15">15 — Full Session</option>
+          <option value="20">20 — Deep Dive</option>
+          <option value="30">30 — Exam Prep</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <label>Topic Focus</label>
+        <select id="topic">
+          <option value="mixed">Mixed — All Topics</option>
+          <option value="grapes">Grape Varieties</option>
+          <option value="regions">Regions & Countries</option>
+          <option value="numbers">Numbers & Temperatures</option>
+          <option value="styles">Wine Styles & Techniques</option>
+          <option value="italy">Italy Deep Dive</option>
+          <option value="france">France Deep Dive</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <label>Difficulty</label>
+        <select id="diff">
+          <option value="beginner">Beginner</option>
+          <option value="intermediate" selected>Intermediate</option>
+          <option value="advanced">Advanced — Exam Style</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <label>Timer</label>
+        <select id="timerSel">
+          <option value="0">No Timer</option>
+          <option value="20">20 seconds</option>
+          <option value="30" selected>30 seconds</option>
+          <option value="45">45 seconds</option>
+          <option value="60">60 seconds</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="startBtn" onclick="startGame()" disabled>
+    🍷 &nbsp; Start Trivia Night
+  </button>
+</div>
+
+<!-- ══════════ LOADING ══════════ -->
+<div class="screen" id="loading">
+  <svg class="glass-icon" viewBox="0 0 60 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M15 8 Q10 28 18 42 Q24 54 30 55 Q36 54 42 42 Q50 28 45 8Z" fill="none" stroke="#B8892A" stroke-width="1.5"/>
+    <path d="M20 36 Q25 48 30 50 Q35 48 40 36" fill="#6B1A2C" opacity="0.7"/>
+    <line x1="30" y1="55" x2="30" y2="70" stroke="#B8892A" stroke-width="1.5"/>
+    <line x1="18" y1="70" x2="42" y2="70" stroke="#B8892A" stroke-width="1.5"/>
+  </svg>
+  <div class="loading-h">Pouring your questions<span class="dot-flash"></span></div>
+  <div class="loading-p" id="loadMsg">Shuffling the cellar…</div>
+</div>
+
+<!-- ══════════ GAME ══════════ -->
+<div class="screen" id="game">
+  <div class="top-bar">
+    <div class="cat-tag" id="catTag">Grapes</div>
+    <div class="prog-wrap"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="q-num" id="qNum">1 / 10</div>
+    <div class="timer-wrap" id="timerWrap" style="display:none">
+      <svg width="46" height="46" viewBox="0 0 46 46">
+        <circle class="t-track" cx="23" cy="23" r="19"/>
+        <circle class="t-fill" id="tFill" cx="23" cy="23" r="19" stroke-dasharray="119.4" stroke-dashoffset="0"/>
+      </svg>
+      <div class="t-label" id="tLabel">30</div>
+    </div>
+  </div>
+
+  <div class="scoreboard" id="scoreboard"></div>
+
+  <div class="q-card" id="qCard">
+    <div class="turn-badge" id="turnBadge">🍷 Player's Turn</div>
+    <div class="q-text" id="qText">Loading…</div>
+    <div class="opts-grid" id="optsGrid"></div>
+    <div class="expl" id="explBox">
+      <div class="expl-label">📖 Explanation</div>
+      <span id="explText"></span>
+    </div>
+  </div>
+
+  <div class="action-row" id="actionRow" style="display:none">
+    <div class="fun-fact" id="funFact"></div>
+    <div class="action-btns">
+      <button class="btn btn-ghost" id="skipBtn" onclick="skipQ()">Skip</button>
+      <button class="btn btn-next" onclick="nextQ()" style="display:none">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ RESULTS ══════════ -->
+<div class="screen" id="results">
+  <div class="results-h">Game<br><em>Over</em></div>
+  <div class="podium" id="podium"></div>
+
+  <div class="results-tabs" style="width:100%;max-width:560px">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="scores" onclick="switchTab('scores')">🏆 Scores</button>
+      <button class="tab-btn" data-tab="study" onclick="switchTab('study')">📊 Study Summary</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-scores">
+      <div class="result-list" id="resultList"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-study">
+      <div id="studySummaryContent"></div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:0.8rem;margin-top:0.5rem">
+    <button class="btn btn-ghost" onclick="showScreen('lobby')">← Lobby</button>
+    <button class="btn btn-next" onclick="playAgain()">Play Again 🍷</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+const AVATARS = ['🍷','🍇','🥂','🍾','🌿','🫐','🌺','🍋','🏔️','🌊','🦁','🐝'];
+let players = [], questions = [], currentQ = 0, currentPlayer = 0;
+let timerInterval = null, timerSecs = 0, timerLeft = 0, answered = false;
+let gameLog = []; // full answer history for study summary
+const CIRC = 2 * Math.PI * 19; // r=19
+
+// ════════════════════════════════════════
+//  LOBBY
+// ════════════════════════════════════════
+document.getElementById('nameIn').addEventListener('keydown', e => { if(e.key==='Enter') addPlayer(); });
+
+function addPlayer() {
+  const inp = document.getElementById('nameIn');
+  const name = inp.value.trim();
+  if (!name) return;
+  if (players.length >= 10) { toast('Max 10 players!'); return; }
+  if (players.find(p => p.name.toLowerCase() === name.toLowerCase())) { toast('Name taken!'); return; }
+  players.push({ name, avatar: AVATARS[players.length % AVATARS.length], score: 0, correct: 0, answered: 0, streak: 0, maxStreak: 0 });
+  inp.value = '';
+  renderPlayers();
+  checkStart();
+}
+function removePlayer(i) {
+  players.splice(i, 1);
+  players.forEach((p, idx) => p.avatar = AVATARS[idx % AVATARS.length]);
+  renderPlayers(); checkStart();
+}
+function renderPlayers() {
+  const g = document.getElementById('playersGrid');
+  if (!players.length) {
+    g.innerHTML = `<span style="color:var(--gray);font-size:0.78rem">Add at least one player to start…</span>`;
+    return;
+  }
+  g.innerHTML = players.map((p,i) => `
+    <div class="player-chip">
+      <span class="av">${p.avatar}</span>
+      <span class="nm">${p.name}</span>
+      <button class="rm" onclick="removePlayer(${i})">×</button>
+    </div>`).join('');
+}
+function checkStart() {
+  document.getElementById('startBtn').disabled = players.length === 0;
+}
+renderPlayers();
+
+// (study context moved to static question bank below)
+
+// ════════════════════════════════════════
+//  STATIC QUESTION BANK
+// ════════════════════════════════════════
+const QUESTION_BANK = [
+
+{category:"Grapes",difficulty:"beginner",
+ question:"Which grape variety is the primary red grape of Bordeaux's Right Bank, including Pomerol and Saint-Émilion?",
+ options:["Cabernet Sauvignon","Merlot","Syrah","Grenache"],correct:1,
+ explanation:"Merlot dominates the Right Bank appellations of Pomerol and Saint-Émilion, producing softer, plummier wines than Left Bank Cabernet-led blends.",
+ fun_fact:"Merlot's name may come from the French word for blackbird, which loves to eat the grapes."},
+
+{category:"Grapes",difficulty:"beginner",
+ question:"Carbonic maceration gives Gamay wines distinctive aromas of which fruits?",
+ options:["Blackcurrant and cedar","Banana and candy","Lemon and wet stones","Dried fig and raisin"],correct:1,
+ explanation:"Carbonic maceration, used widely in Beaujolais, produces characteristic banana and candy (bubblegum) aromas rather than traditional fermentation flavours.",
+ fun_fact:"Beaujolais Nouveau is released just weeks after harvest — one of the world's fastest wines to market."},
+
+{category:"Grapes",difficulty:"beginner",
+ question:"Pinot Noir is described as thin-skinned. What does this mean for the wine?",
+ options:["High tannins and deep colour","Low tannins and lighter colour","High alcohol and full body","Very high acidity and sweetness"],correct:1,
+ explanation:"Pinot Noir's thin skin means less pigment and tannin are extracted during winemaking, producing wines with lighter colour and low to medium tannins.",
+ fun_fact:"Pinot Noir is one of the oldest cultivated grape varieties, with records dating back over 2,000 years in Burgundy."},
+
+{category:"Grapes",difficulty:"beginner",
+ question:"Which grape is known for its signature aromas of lychee, rose, and peach, and is described as an aromatic variety?",
+ options:["Viognier","Gewurztraminer","Chenin Blanc","Pinot Gris"],correct:1,
+ explanation:"Gewurztraminer is one of the most aromatic white grapes, famous for its intense floral (rose) and exotic fruit (lychee, peach, apricot) aromas.",
+ fun_fact:"The name Gewurztraminer means 'spiced Traminer' in German, reflecting its intensely aromatic character."},
+
+{category:"Grapes",difficulty:"beginner",
+ question:"What is the other name for Syrah when it is grown in Australia?",
+ options:["Tempranillo","Grenache","Shiraz","Primitivo"],correct:2,
+ explanation:"Syrah and Shiraz are the same grape. The name Shiraz is predominantly used in Australia, while Syrah is more common in France and other regions.",
+ fun_fact:"Barossa Valley Shiraz from old vines can be made from vines over 150 years old — among the oldest in the world."},
+
+{category:"Grapes",difficulty:"beginner",
+ question:"Which white grape variety is described as 'typically unoaked' and produces wines with high acidity, herbaceous notes, and green fruit?",
+ options:["Chardonnay","Viognier","Sauvignon Blanc","Sémillon"],correct:2,
+ explanation:"Sauvignon Blanc is almost always unoaked and is known for its herbaceous character (grass, green bell pepper), green fruits, and high acidity.",
+ fun_fact:"Marlborough, New Zealand, made Sauvignon Blanc famous internationally after its first commercial vintage in 1985."},
+
+{category:"Grapes",difficulty:"intermediate",
+ question:"Nebbiolo requires long ageing in oak before release. Which two prestigious DOCGs in Piemonte are made from this grape?",
+ options:["Chianti and Brunello","Barolo and Barbaresco","Gavi and Soave","Valpolicella and Amarone"],correct:1,
+ explanation:"Barolo and Barbaresco are both made from Nebbiolo in Piemonte. They are known for high tannins, high acidity, and complex aged flavours of tobacco, mushroom, and leather.",
+ fun_fact:"Barolo is sometimes called the 'King of Wines and Wine of Kings' due to its prestige and long ageing requirement."},
+
+{category:"Grapes",difficulty:"intermediate",
+ question:"Which grape produces Amarone della Valpolicella, and what production method makes it unique?",
+ options:["Sangiovese, aged in large barrels","Nebbiolo, harvested very late","Corvina, using the appassimento method","Barbera, using carbonic maceration"],correct:2,
+ explanation:"Amarone is made from Corvina (and other local grapes) using appassimento — drying the grapes for months to concentrate sugars and flavours — producing high alcohol, full-bodied dry wines.",
+ fun_fact:"Grapes for Amarone are dried for 90–120 days on bamboo racks before pressing, shrinking to about half their original weight."},
+
+{category:"Grapes",difficulty:"intermediate",
+ question:"Zinfandel ripens unevenly on the vine. What is the main consequence of this characteristic?",
+ options:["The wine always has very low alcohol","The grapes develop high sugar levels leading to high alcohol","The wine is always sweet","The grapes cannot be used for red wine"],correct:1,
+ explanation:"Zinfandel's uneven ripening means some berries are overripe while others are still unripe at harvest. The overripe berries have very high sugar, which converts to high alcohol during fermentation.",
+ fun_fact:"White Zinfandel, a medium-sweet rosé, was actually created by accident in 1975 when a fermentation stuck early."},
+
+{category:"Grapes",difficulty:"intermediate",
+ question:"Chenin Blanc is described as 'versatile.' What range of styles can it produce?",
+ options:["Only dry still wines","Only sweet botrytis wines","Dry, off-dry, medium, sweet, and sparkling wines","Only sparkling wines"],correct:2,
+ explanation:"Chenin Blanc's high acidity and susceptibility to botrytis make it extremely versatile — it can produce everything from bone-dry still wines to luscious sweet botrytis wines and sparkling wines like Crémant de Loire.",
+ fun_fact:"South Africa produces more Chenin Blanc than anywhere else in the world, where it's often called 'Steen'."},
+
+{category:"Grapes",difficulty:"intermediate",
+ question:"What aged flavour is Riesling particularly famous for developing over time?",
+ options:["Vanilla and coconut","Petrol (kerosene)","Mushroom and earth","Dried fruit and caramel"],correct:1,
+ explanation:"Riesling develops a distinctive petrol or kerosene aroma (from a compound called TDN) with age, which is considered a hallmark of quality aged Riesling and is especially pronounced in Australian examples.",
+ fun_fact:"Despite the petrol aroma sounding unappealing, wine lovers consider it a sign of quality and complexity in aged Riesling."},
+
+{category:"Grapes",difficulty:"intermediate",
+ question:"Which grape variety is Chianti and Brunello di Montalcino both made from?",
+ options:["Nebbiolo","Barbera","Sangiovese","Corvina"],correct:2,
+ explanation:"Sangiovese is the grape behind both Chianti (where it's often blended) and Brunello di Montalcino (where it must be 100% Sangiovese). Brunello is a more powerful, tannic style requiring mandatory oak ageing.",
+ fun_fact:"Brunello di Montalcino must be aged a minimum of 5 years before release, making it one of Italy's longest-ageing requirements."},
+
+{category:"Grapes",difficulty:"advanced",
+ question:"How does Pinot Gris differ from Pinot Grigio, despite being the same grape variety?",
+ options:["They are completely different grapes with different flavour profiles","Pinot Grigio is always sweet; Pinot Gris is dry","Pinot Grigio is lighter and simpler; Pinot Gris (especially from Alsace) is fuller-bodied with more pronounced flavour","Pinot Gris is only made in Italy; Pinot Grigio only in France"],correct:2,
+ explanation:"Same grape, very different wines. Italian Pinot Grigio is typically light-bodied, high acid, simple, and dry. Alsatian Pinot Gris is made from extra-ripe grapes, producing full-bodied, complex, sometimes off-dry wines with pronounced stone fruit.",
+ fun_fact:"Pinot Grigio grapes are actually pink/grey in colour (grigio means grey in Italian), not white."},
+
+{category:"Grapes",difficulty:"advanced",
+ question:"Carmenère was once widely confused with which other grape variety in Chile?",
+ options:["Malbec","Merlot","Cabernet Franc","Cabernet Sauvignon"],correct:1,
+ explanation:"Carmenère was long misidentified as Merlot in Chile. DNA testing in 1994 revealed they were different varieties. Carmenère has more pronounced herbaceous (green bell pepper) and eucalyptus notes and higher tannins than Merlot.",
+ fun_fact:"Carmenère was thought extinct in its homeland of Bordeaux after phylloxera in the late 1800s, until its discovery in Chile."},
+
+{category:"Grapes",difficulty:"advanced",
+ question:"Which of the following best describes the key difference between Barolo and Barbaresco (both Nebbiolo from Piemonte)?",
+ options:["Barolo uses French oak; Barbaresco uses American oak","Barbaresco is generally more approachable with shorter minimum ageing requirements than Barolo","Barolo is made only from Barbera; Barbaresco from Nebbiolo","Barbaresco must be 100% Nebbiolo; Barolo can be blended"],correct:1,
+ explanation:"While both are Nebbiolo, Barolo requires longer minimum ageing (38 months vs 26 months for Barbaresco) and is generally considered more powerful and austere. Barbaresco is often described as more elegant and approachable.",
+ fun_fact:"The village of Barolo gave the wine its name, and the wine is sometimes described as needing a decade of ageing to show its best."},
+
+{category:"Grapes",difficulty:"advanced",
+ question:"Viognier is sometimes co-fermented with Syrah in which Northern Rhône appellation?",
+ options:["Hermitage","Crozes-Hermitage","Côte-Rôtie","Condrieu"],correct:2,
+ explanation:"In Côte-Rôtie, regulations allow up to 20% Viognier to be co-fermented with Syrah. The white grape adds floral aromas and softens the wine's texture. Condrieu is 100% Viognier as a single varietal.",
+ fun_fact:"Co-fermenting white and red grapes together is an ancient technique that fell out of fashion but has seen a revival."},
+
+// ── REGIONS ─────────────────────────────
+{category:"Regions",difficulty:"beginner",
+ question:"Which country is Malbec most associated with as its signature variety?",
+ options:["France","Chile","Argentina","South Africa"],correct:2,
+ explanation:"While Malbec originated in France (where it's used in Cahors), it found its spiritual home in Mendoza, Argentina, where it produces its most celebrated and widely planted expressions.",
+ fun_fact:"Argentina produces over 70% of the world's Malbec wine, far more than its country of origin, France."},
+
+{category:"Regions",difficulty:"beginner",
+ question:"Rías Baixas is the home region of which aromatic white grape?",
+ options:["Tempranillo","Albariño","Verdejo","Viura"],correct:1,
+ explanation:"Rías Baixas in Galicia, northwest Spain, is the primary region for Albariño. The cool, wet Atlantic climate produces grapes with high acidity and refreshing citrus and stone fruit flavours.",
+ fun_fact:"The name Rías Baixas refers to the rias — coastal inlets — that give the region its cool, maritime climate."},
+
+{category:"Regions",difficulty:"beginner",
+ question:"Which region produces Chablis, and what is its signature grape?",
+ options:["Bordeaux, Sauvignon Blanc","Burgundy, Chardonnay","Alsace, Riesling","Loire, Chenin Blanc"],correct:1,
+ explanation:"Chablis is in the northern part of Burgundy. It makes 100% unoaked Chardonnay, known for its bone-dry style, high acidity, and distinctive flavours of apple, lemon, and wet stones.",
+ fun_fact:"Chablis vineyards sit on ancient Jurassic limestone and oyster fossil-rich soils, which some say give the wine its 'flinty' character."},
+
+{category:"Regions",difficulty:"beginner",
+ question:"Champagne is produced using which production method?",
+ options:["Tank (Charmat) method","Traditional method","Carbonation method","Appassimento method"],correct:1,
+ explanation:"Champagne must be made using the traditional method (méthode traditionnelle), where the second fermentation takes place in the bottle, creating bubbles and complex yeasty/biscuity flavours from lees ageing.",
+ fun_fact:"Champagne ages on its lees (dead yeast cells) for a minimum of 15 months for non-vintage, giving it its signature biscuity character."},
+
+{category:"Regions",difficulty:"beginner",
+ question:"Which Australian region is most famous for its old-vine Shiraz?",
+ options:["Yarra Valley","Clare Valley","Barossa Valley","Margaret River"],correct:2,
+ explanation:"The Barossa Valley is Australia's most famous Shiraz region, home to some of the world's oldest vine stocks (some over 150 years old), producing concentrated, full-bodied wines with cooked black fruit and spice.",
+ fun_fact:"Some Barossa Valley Shiraz vines pre-date the Australian gold rush of the 1850s and have never been replanted."},
+
+{category:"Regions",difficulty:"beginner",
+ question:"Tokaji Aszú, Hungary's famous sweet wine, is made from which grape?",
+ options:["Riesling","Chenin Blanc","Furmint","Gewurztraminer"],correct:2,
+ explanation:"Furmint is the primary grape in Tokaji Aszú. The grape's high acidity and susceptibility to botrytis (noble rot) make it ideal for this rich, complex sweet wine from the Tokaj region.",
+ fun_fact:"Tokaji Aszú was described by King Louis XIV of France as 'the wine of kings, the king of wines'."},
+
+{category:"Regions",difficulty:"intermediate",
+ question:"In Bordeaux, which bank of the Gironde estuary is dominated by Cabernet Sauvignon?",
+ options:["Right Bank (Pomerol, Saint-Émilion)","Left Bank (Médoc, Graves)","Both banks equally","Neither — Bordeaux is mainly Merlot"],correct:1,
+ explanation:"The Left Bank of Bordeaux (including Médoc sub-regions like Pauillac and Margaux, and Graves/Pessac-Léognan) is dominated by Cabernet Sauvignon. The Right Bank (Pomerol, Saint-Émilion) is Merlot-dominant.",
+ fun_fact:"Pauillac is home to three of Bordeaux's five First Growth châteaux: Latour, Lafite-Rothschild, and Mouton-Rothschild."},
+
+{category:"Regions",difficulty:"intermediate",
+ question:"Coonawarra in South Australia is famous for Cabernet Sauvignon grown on what distinctive soil type?",
+ options:["Volcanic basalt","Terra rossa (red clay over limestone)","Sandy loam","Slate and shale"],correct:1,
+ explanation:"Coonawarra's famous terra rossa — a thin strip of red clay-rich soil over limestone — is considered ideal for Cabernet Sauvignon, producing wines with distinctive herbal/mint character and black fruit.",
+ fun_fact:"The entire terra rossa strip in Coonawarra is only about 15km long and 2km wide — one of the world's most precisely defined wine zones."},
+
+{category:"Regions",difficulty:"intermediate",
+ question:"Sancerre and Pouilly-Fumé are both in which French region, and which grape do they use?",
+ options:["Burgundy, Chardonnay","Alsace, Riesling","Loire Valley, Sauvignon Blanc","Rhône Valley, Viognier"],correct:2,
+ explanation:"Both Sancerre and Pouilly-Fumé are in the Loire Valley and produce 100% Sauvignon Blanc wines known for their dry, high-acid style with green fruit, herbaceous notes, and sometimes a flinty mineral quality.",
+ fun_fact:"Despite sounding similar, Pouilly-Fumé and Pouilly-Fuissé are completely different: the former is Loire Sauvignon Blanc; the latter is Burgundy Chardonnay."},
+
+{category:"Regions",difficulty:"intermediate",
+ question:"Which NZ region produces the country's ripest and most powerful Pinot Noir?",
+ options:["Marlborough","Hawke's Bay","Martinborough","Central Otago"],correct:3,
+ explanation:"Central Otago, on New Zealand's South Island, is the world's most southerly wine region. Its continental climate with warm days and cold nights produces the ripest, most powerful Pinot Noir in New Zealand.",
+ fun_fact:"Central Otago sits at over 45° south latitude — further from the equator than any other major wine region."},
+
+{category:"Regions",difficulty:"intermediate",
+ question:"In Spain's Rioja, what is the minimum ageing requirement for a 'Gran Reserva'?",
+ options:["1 year total","2 years total","3 years total","5 years total, with 2 in oak"],correct:3,
+ explanation:"Rioja Gran Reserva requires a minimum of 5 years total ageing, with at least 2 years in oak and 3 years in bottle. This makes it the longest-aged category in Rioja's classification system.",
+ fun_fact:"Rioja was Spain's first DO (1925) and one of just two DOCa (Denominación de Origen Calificada) regions, alongside Priorat."},
+
+{category:"Regions",difficulty:"intermediate",
+ question:"Which French region is home to Châteauneuf-du-Pape, and what is the dominant grape?",
+ options:["Northern Rhône, Syrah","Southern Rhône, Grenache","Bordeaux, Cabernet Sauvignon","Burgundy, Pinot Noir"],correct:1,
+ explanation:"Châteauneuf-du-Pape is in the Southern Rhône Valley, where Grenache (Garnacha) is the dominant grape. Wines are typically full-bodied with high alcohol levels, red fruit, and spice.",
+ fun_fact:"Châteauneuf-du-Pape allows up to 18 different grape varieties in its blend — one of the most permissive appellation rules in France."},
+
+{category:"Regions",difficulty:"advanced",
+ question:"Which two sub-regions make up the Côte d'Or in Burgundy, and what are their primary wines?",
+ options:["Chablis (Chardonnay) and Mâconnais (Pinot Noir)","Côte de Nuits (Pinot Noir) and Côte de Beaune (Pinot Noir and Chardonnay)","Beaujolais (Gamay) and Côte de Nuits (Pinot Noir)","Côte de Beaune (Chardonnay only) and Mâconnais (Pinot Noir only)"],correct:1,
+ explanation:"The Côte d'Or is split into the Côte de Nuits (mainly Pinot Noir; villages include Gevrey-Chambertin and Nuits-Saint-Georges) and the Côte de Beaune (both Pinot Noir and Chardonnay; includes Meursault and Puligny-Montrachet).",
+ fun_fact:"The Côte d'Or ('Golden Slope') gets its name from the golden colour of the autumn leaves on the vine-covered hillsides."},
+
+{category:"Regions",difficulty:"advanced",
+ question:"What distinguishes Prosecco's production method from Champagne's?",
+ options:["Prosecco uses the traditional method with in-bottle fermentation","Prosecco uses the tank (Charmat) method with fermentation in sealed tanks","Prosecco is still wine with CO2 injected","Prosecco and Champagne use identical methods"],correct:1,
+ explanation:"Prosecco uses the Charmat (or tank) method — the secondary fermentation creating bubbles happens in large pressurised tanks, not individual bottles. This preserves fresh fruit aromas and is less expensive. Champagne's in-bottle fermentation creates finer bubbles and yeasty complexity.",
+ fun_fact:"The Glera grape produces Prosecco. The town of Prosecco near Trieste gave the wine its name before the grape was renamed Glera."},
+
+{category:"Regions",difficulty:"advanced",
+ question:"Walker Bay in South Africa is best known for which grape varieties?",
+ options:["Pinotage and Chenin Blanc","Cabernet Sauvignon and Merlot","Pinot Noir, Chardonnay, and Chenin Blanc","Malbec and Viognier"],correct:2,
+ explanation:"Walker Bay's cool maritime climate makes it South Africa's premier region for Pinot Noir and Chardonnay, as well as Chenin Blanc. It produces some of the country's most elegant and complex wines.",
+ fun_fact:"Walker Bay's Hemel-en-Aarde ('Heaven and Earth') Valley is considered South Africa's answer to Burgundy for Pinot Noir."},
+
+// ── NUMBERS ─────────────────────────────
+{category:"Numbers",difficulty:"beginner",
+ question:"At what temperature range should a full-bodied red wine (like Barolo or Napa Cabernet) be served?",
+ options:["6–10°C","7–10°C","13–18°C","15–18°C"],correct:3,
+ explanation:"Full-bodied red wines are served at 15–18°C. Too cold suppresses aroma; too warm makes alcohol seem hot and unbalanced. Light-bodied reds (13–18°C) are served slightly cooler.",
+ fun_fact:"'Room temperature' in the days before central heating was around 16–18°C — much cooler than modern rooms, so most reds should actually be slightly chilled."},
+
+{category:"Numbers",difficulty:"beginner",
+ question:"At what temperature should sparkling wines like Champagne or Prosecco be served?",
+ options:["15–18°C","10–13°C","6–10°C","20°C"],correct:2,
+ explanation:"Sparkling wines are best served cold, at 6–10°C. Colder temperatures preserve the bubbles and keep the wine refreshing. Sweet wines are served even colder at 6–8°C.",
+ fun_fact:"Serving Champagne too warm causes it to foam excessively when poured — cold keeps the bubbles under control."},
+
+{category:"Numbers",difficulty:"beginner",
+ question:"What alcohol percentage range defines a 'medium' alcohol still wine?",
+ options:["Below 11%","11–13.9%","14% and above","15–16.4%"],correct:1,
+ explanation:"For still wines, medium alcohol is 11–13.9% ABV. Below 11% is low; 14%+ is high. This is important for WSET Level 2 tasting — you must identify the alcohol level category.",
+ fun_fact:"Mosel Rieslings can be as low as 7–8% ABV, while Barossa Shiraz can exceed 15% — a huge range within 'wine'."},
+
+{category:"Numbers",difficulty:"beginner",
+ question:"What temperature range is classified as a 'cool' climate for wine growing?",
+ options:["18.5–21°C mean temperature","16.5–18.5°C mean temperature","At or below 16.5°C mean temperature","Above 21°C mean temperature"],correct:2,
+ explanation:"A cool climate has a mean growing season temperature at or below 16.5°C (62°F). This affects ripeness, acidity, and body of the wines. Moderate is 16.5–18.5°C; warm is 18.5–21°C.",
+ fun_fact:"Burgundy is classified as a cool climate, yet in hot years it can produce rich, ripe wines that fool people about its northerly location."},
+
+{category:"Numbers",difficulty:"intermediate",
+ question:"At what temperature range should white fermentation typically be conducted to preserve fresh fruit aromas?",
+ options:["20–32°C","35–45°C","12–22°C","5–10°C"],correct:2,
+ explanation:"White and rosé wines ferment at 12–22°C. Cooler fermentation preserves delicate fruit aromas and freshness. Red wines ferment warmer (20–32°C) to extract more colour and tannin from skins.",
+ fun_fact:"Temperature-controlled fermentation tanks, now standard worldwide, were pioneered in Australia in the 1950s and transformed white winemaking globally."},
+
+{category:"Numbers",difficulty:"intermediate",
+ question:"What alcohol level range applies to 'medium' fortified wines?",
+ options:["Below 15%","15–16.4%","16.5–18.4%","18.5% and above"],correct:2,
+ explanation:"For fortified wines, medium alcohol is 16.5–18.4% ABV. This is separate from still wine categories. Many Sherries and Ports fall in this range after fortification.",
+ fun_fact:"Port is fortified to around 19–20% ABV, stopping fermentation early and leaving residual sugar — the alcohol comes from added grape spirit."},
+
+{category:"Numbers",difficulty:"intermediate",
+ question:"Which serving temperature is correct for a light-bodied red wine such as Beaujolais?",
+ options:["6–10°C","15–18°C","13–18°C","10–13°C"],correct:2,
+ explanation:"Light-bodied reds like Beaujolais are best at 13–18°C — slightly cooler than medium/full-bodied reds (15–18°C). A brief chill in the fridge makes them more refreshing and highlights their fresh fruit character.",
+ fun_fact:"In Lyon, the local tradition is to serve Beaujolais in a thick-bottomed 'pot' (46cl bottle) — always slightly chilled."},
+
+{category:"Numbers",difficulty:"advanced",
+ question:"A wine has an ABV of 14.5%. What categories does this fall into for still wine and fortified wine classification?",
+ options:["High still wine; Low fortified","Medium still wine; Medium fortified","High still wine; cannot be fortified","Low still wine; Low fortified"],correct:0,
+ explanation:"For still wines, 14%+ = High alcohol. For fortified wines, 14.5% would fall below the Low fortified threshold of 15%, so technically it wouldn't be classified in any fortified category. The answer High still / Low fortified is the closest correct interpretation.",
+ fun_fact:"Some unfortified Amarone and Barossa Shiraz can reach 16–17% ABV naturally from very ripe, high-sugar grapes."},
+
+// ── STYLES ──────────────────────────────
+{category:"Styles",difficulty:"beginner",
+ question:"Port wine is fortified by adding grape spirit during fermentation. What does this achieve?",
+ options:["It makes the wine drier by stopping sugar production","It raises the alcohol level and stops fermentation, leaving residual sugar","It adds sweetness through added sugar","It removes tannins from the wine"],correct:1,
+ explanation:"Adding grape spirit (brandy) mid-fermentation kills the yeast, stopping fermentation while residual sugar remains. This creates Port's characteristic sweetness and high alcohol (typically 19–20% ABV).",
+ fun_fact:"Port was developed in the 18th century partly to stabilise wine for the long sea voyage from Portugal to England."},
+
+{category:"Styles",difficulty:"beginner",
+ question:"What is 'noble rot' (botrytis cinerea) and what does it do to grapes?",
+ options:["A fungal disease that ruins the grapes entirely","A beneficial mould that concentrates sugars and adds complex flavours to produce sweet wines","A type of bacteria that increases acidity","A yeast strain used only in sparkling wine production"],correct:1,
+ explanation:"Botrytis cinerea (noble rot) is a mould that, under the right conditions (humid mornings, dry afternoons), concentrates sugar and acidity in grapes by dehydrating them, while adding complex honey, apricot, and marmalade flavours.",
+ fun_fact:"The discovery of noble rot's benefits was reportedly accidental — a delayed harvest in Tokaj, Hungary in 1630 led to unexpectedly delicious sweet wine."},
+
+{category:"Styles",difficulty:"beginner",
+ question:"Prosecco is made using which method that differs from Champagne?",
+ options:["Traditional method (in-bottle fermentation)","Carbonation method","Tank (Charmat) method","Ancestral method"],correct:2,
+ explanation:"Prosecco uses the Charmat or tank method, where secondary fermentation occurs in large sealed tanks rather than individual bottles. This is less expensive and preserves fresh, fruity aromas better suited to Glera grape.",
+ fun_fact:"Italy produces over 600 million bottles of Prosecco per year, making it the world's best-selling sparkling wine category."},
+
+{category:"Styles",difficulty:"intermediate",
+ question:"What is the 'appassimento' method, and which wines use it?",
+ options:["Adding spirits to wine mid-fermentation to stop fermentation","Drying harvested grapes to concentrate sugars before fermentation; used in Amarone and Recioto","Fermenting whole grape bunches without crushing; used in Beaujolais","Ageing wine on lees to add complexity; used in Champagne"],correct:1,
+ explanation:"Appassimento involves drying harvested grapes (typically on bamboo racks or in drying lofts) for weeks or months. This concentrates sugars, flavours, and acidity. Amarone (dry) and Recioto della Valpolicella (sweet) both use this method.",
+ fun_fact:"The word appassimento comes from the Italian 'appassire' — to dry or wither. The process can reduce grape weight by up to 40%."},
+
+{category:"Styles",difficulty:"intermediate",
+ question:"What flavour difference exists between American oak and French oak aging in wine?",
+ options:["American oak adds cedar and spice; French oak adds vanilla and coconut","American oak adds vanilla and coconut; French oak adds cedar and subtle spice","Both oaks add identical flavours","American oak has no impact on flavour; only French oak does"],correct:1,
+ explanation:"American oak (especially new) imparts pronounced vanilla, coconut, and smoky/toasty flavours. French oak is subtler, contributing cedar, spice, and smoke. The choice of oak is a major stylistic decision for winemakers.",
+ fun_fact:"American oak has wider grain and is more porous than French oak, releasing flavours faster — which is why new American oak barrels are quite impactful."},
+
+{category:"Styles",difficulty:"intermediate",
+ question:"Fino Sherry and Oloroso Sherry are both made in Jerez, Spain. What is the key difference between them?",
+ options:["Fino is sweet; Oloroso is dry","Fino is aged under a layer of yeast (flor) and is dry and pale; Oloroso is oxidatively aged and is darker and more full-bodied","Fino is made from Pedro Ximénez; Oloroso from Palomino","Fino is fortified; Oloroso is not"],correct:1,
+ explanation:"Fino Sherry is fortified to ~15% and aged under a protective layer of yeast called 'flor', keeping it fresh, pale and dry with almond and chamomile notes. Oloroso is fortified to ~18%, killing the flor, then aged oxidatively — becoming darker, nuttier, and more full-bodied.",
+ fun_fact:"The flor yeast that protects Fino Sherry is alive and feeds on the wine's alcohol and glycerol — the barrels are only three-quarters filled to give it oxygen."},
+
+{category:"Styles",difficulty:"intermediate",
+ question:"Lees ageing adds which characteristic flavours to wine?",
+ options:["Blackcurrant, mint, and cedar","Biscuit, bread dough, and creamy texture","Petrol, honey, and dried apricot","Raspberry, red cherry, and violet"],correct:1,
+ explanation:"When wine is aged on its lees (spent yeast cells after fermentation), autolysis (yeast breakdown) releases compounds that add biscuit, bread dough, and creamy mouthfeel. This is key to Champagne's complexity and also used for whites like Meursault and Fiano.",
+ fun_fact:"Champagne non-vintage must spend 15 months on lees; vintage Champagne must spend 3 years — this is what creates the signature yeasty depth."},
+
+{category:"Styles",difficulty:"advanced",
+ question:"Which of the following correctly explains why Sauternes is able to produce sweet wines?",
+ options:["Grapes are picked very early before sugars develop","The Garonne and Ciron rivers create morning mist that encourages botrytis, followed by dry afternoons that prevent rot from spreading uncontrollably","The winemaker adds sugar (chaptalization) after pressing","The grapes are dried using the appassimento method"],correct:1,
+ explanation:"The confluence of the cold Ciron river with the warmer Garonne creates autumn morning mists that promote botrytis, while sunny dry afternoons stop it from spreading into grey (bad) rot. This precise climatic condition makes Sauternes uniquely suited for noble rot wines.",
+ fun_fact:"Harvesting for Sauternes can take 6–8 weeks, as pickers make multiple passes through the vineyard selecting only botrytis-affected berries."},
+
+{category:"Styles",difficulty:"advanced",
+ question:"Which statement correctly contrasts the production of Recioto della Valpolicella and Amarone della Valpolicella?",
+ options:["Both are dry; Amarone is lighter","Both use appassimento; Recioto fermentation is stopped early leaving residual sugar, while Amarone ferments to dryness","Recioto is made from Nebbiolo; Amarone from Corvina","Amarone is sweet; Recioto is always dry"],correct:1,
+ explanation:"Both Recioto and Amarone use the appassimento (grape drying) method with Corvina. For Recioto, fermentation is stopped before all sugar is consumed, producing a sweet wine. For Amarone, fermentation continues to near dryness despite the high sugar, producing a powerful, dry (or near-dry) wine.",
+ fun_fact:"Legend has it Amarone was 'discovered' when a batch of Recioto was forgotten and fully fermented, creating an unexpectedly dry, powerful wine."},
+
+// ── ITALY ───────────────────────────────
+{category:"Italy",difficulty:"beginner",
+ question:"Which grape variety is used to make Barolo and Barbaresco?",
+ options:["Sangiovese","Barbera","Nebbiolo","Corvina"],correct:2,
+ explanation:"Nebbiolo is the grape behind both Barolo and Barbaresco — Piemonte's two most prestigious red wines. It produces wines with high acidity, very high tannins, full body, and complex ageing flavours.",
+ fun_fact:"Nebbiolo gets its name from 'nebbia' (fog) in Italian, as it is harvested late in October when Piemonte's vineyards are often foggy."},
+
+{category:"Italy",difficulty:"beginner",
+ question:"What is Soave, and what grape is it made from?",
+ options:["A Tuscan red wine made from Sangiovese","A sparkling wine from Veneto made from Glera","A dry white wine from Veneto made from Garganega","A sweet wine from Piemonte made from Cortese"],correct:2,
+ explanation:"Soave is a dry white wine from the Veneto region, made primarily from Garganega. It typically shows green and citrus fruit, peach, and medium body. Sweet Recioto di Soave is made from dried Garganega using appassimento.",
+ fun_fact:"Soave translates as 'gentle' or 'suave' in Italian — a nod to the wine's soft, approachable style."},
+
+{category:"Italy",difficulty:"beginner",
+ question:"Gavi DOCG in Piemonte is made from which white grape?",
+ options:["Fiano","Verdicchio","Cortese","Garganega"],correct:2,
+ explanation:"Gavi (also called Cortese di Gavi) is made from the Cortese grape in Piemonte. The wine is typically dry, light-bodied, with high acidity and flavours of blossom, apple, pear, and lemon.",
+ fun_fact:"Gavi was one of Italy's first white wines to gain international recognition for quality, making it onto fine dining menus in the 1980s."},
+
+{category:"Italy",difficulty:"intermediate",
+ question:"Amarone della Valpolicella must be dry (or near-dry), yet is made from grapes with very high sugar levels after drying. Why?",
+ options:["The high sugar is removed by filtration before fermentation","Fermentation continues long enough to convert most sugar to alcohol, resulting in high ABV but dry wine","The grapes are pressed before drying, removing most sugar","Yeasts are added that cannot ferment sugar"],correct:1,
+ explanation:"After drying (appassimento), the concentrated grapes are fermented fully or near-fully, converting most of the high residual sugar into alcohol. This produces Amarone's characteristic high alcohol (typically 15–17%), full body, and dry to off-dry style.",
+ fun_fact:"Amarone's name comes from 'amaro' (bitter), contrasting it with the sweet Recioto — but today it means bold and powerful rather than bitter."},
+
+{category:"Italy",difficulty:"intermediate",
+ question:"Which Italian region and appellation is made from the Fiano grape?",
+ options:["Piemonte — Gavi","Veneto — Soave","Campania — Fiano di Avellino","Marche — Verdicchio dei Castelli di Jesi"],correct:2,
+ explanation:"Fiano di Avellino is a DOCG white wine from Campania (southern Italy), made from the Fiano grape. It has medium acidity, medium-full body, and flavours of peach, melon, and hazelnut when aged.",
+ fun_fact:"Fiano nearly became extinct by the 20th century; its revival was led by pioneering winemaker Antonio Mastroberardino in the 1970s."},
+
+{category:"Italy",difficulty:"intermediate",
+ question:"Verdicchio dei Castelli di Jesi is produced in which Italian region?",
+ options:["Tuscany","Piemonte","Veneto","Marche"],correct:3,
+ explanation:"Verdicchio dei Castelli di Jesi is from Marche, on Italy's Adriatic coast. Made from the Verdicchio grape, it is a dry white with high acidity, herbal notes (fennel), and green/citrus fruit.",
+ fun_fact:"Verdicchio grapes are distinctly green even when ripe — their name comes from 'verde' (green) in Italian."},
+
+{category:"Italy",difficulty:"advanced",
+ question:"What is the minimum ageing requirement for Brunello di Montalcino DOCG before release?",
+ options:["1 year in oak","2 years total","5 years total (with minimum 2 years in oak)","3 years in bottle only"],correct:2,
+ explanation:"Brunello di Montalcino requires a minimum of 5 years total ageing (at least 2 in oak, 4 months in bottle) before release — one of Italy's longest requirements. The Riserva requires 6 years total.",
+ fun_fact:"Brunello was the first Italian wine awarded DOCG status in 1980, recognising its exceptional quality and strict production rules."},
+
+{category:"Italy",difficulty:"advanced",
+ question:"The Valpolicella DOC covers several wine styles using Corvina-based blends. Which statement correctly maps the styles to their methods?",
+ options:["Valpolicella = appassimento dry; Amarone = basic; Recioto = carbonic maceration sweet","Valpolicella = basic light red; Amarone = appassimento dry; Recioto = appassimento sweet","All three use carbonic maceration","All three are made identically from fresh grapes"],correct:1,
+ explanation:"Standard Valpolicella is a light, basic red from fresh grapes. Amarone uses appassimento and ferments to dryness for a powerful wine. Recioto also uses appassimento but fermentation is stopped early, producing a sweet wine.",
+ fun_fact:"There is also Ripasso — Valpolicella 'repassed' over Amarone pomace, gaining body and richness — a popular middle-ground style."},
+
+// ── FRANCE ──────────────────────────────
+{category:"France",difficulty:"beginner",
+ question:"Which grape variety is used to make all red wines in Burgundy?",
+ options:["Cabernet Sauvignon","Merlot","Pinot Noir","Gamay"],correct:2,
+ explanation:"All red Burgundy (Bourgogne Rouge) is made from Pinot Noir. It is the only permitted red grape variety in Burgundy's AC wines (apart from Beaujolais, which is technically Burgundy but uses Gamay).",
+ fun_fact:"Grand Cru vineyards in Burgundy cover less than 2% of total plantings but command the world's highest prices for Pinot Noir."},
+
+{category:"France",difficulty:"beginner",
+ question:"What grape is Vouvray made from, and where is it produced?",
+ options:["Sauvignon Blanc, Sancerre","Chenin Blanc, Loire Valley","Riesling, Alsace","Chardonnay, Burgundy"],correct:1,
+ explanation:"Vouvray is made from Chenin Blanc in the Loire Valley (Touraine). It ranges from dry to sweet, with the label 'Demi-Sec' indicating off-dry to medium styles. Its high natural acidity preserves sweetness beautifully.",
+ fun_fact:"Great Vouvray Moelleux (sweet) wines can age for decades — 50-year-old bottles are not unheard of, thanks to Chenin Blanc's high acidity."},
+
+{category:"France",difficulty:"beginner",
+ question:"Alsace is known for producing which style of Riesling compared to Germany?",
+ options:["Sweeter and lower alcohol than Germany","Drier and more full-bodied than German Riesling","Identical in style to German Mosel Riesling","Always sparkling"],correct:1,
+ explanation:"Alsace Riesling is typically dry (or drier than German equivalents), with more body and pronounced flavour, thanks to Alsace's warm, dry continental climate — one of France's driest. German Mosel Riesling is often lighter with more residual sweetness.",
+ fun_fact:"Alsace is unique in France for labelling wines by grape variety rather than appellation — a nod to its German cultural history."},
+
+{category:"France",difficulty:"intermediate",
+ question:"What are the three main grapes permitted in Champagne?",
+ options:["Chardonnay, Riesling, Pinot Gris","Pinot Noir, Chardonnay, Pinot Meunier","Cabernet Sauvignon, Merlot, Chardonnay","Gamay, Chardonnay, Pinot Blanc"],correct:1,
+ explanation:"The three primary Champagne grapes are Pinot Noir (structure and body), Chardonnay (freshness and finesse), and Pinot Meunier (fruit and approachability). Blanc de Blancs is 100% Chardonnay; Blanc de Noirs is 100% black grapes.",
+ fun_fact:"A Blanc de Blancs Champagne is made entirely from Chardonnay — the name means 'white from whites', referring to white wine from white grapes."},
+
+{category:"France",difficulty:"intermediate",
+ question:"Crozes-Hermitage and Hermitage are both in the Northern Rhône and made from Syrah. How do they typically differ?",
+ options:["Crozes-Hermitage is sweeter; Hermitage is always dry","Hermitage is more powerful, complex and expensive; Crozes-Hermitage is lighter, simpler, and less expensive","They are identical in style","Crozes-Hermitage comes from steeper slopes; Hermitage from flat land"],correct:1,
+ explanation:"Hermitage comes from a single, steep granite hillside with old vines and is considered the Northern Rhône's greatest Syrah — powerful, complex, and expensive. Crozes-Hermitage surrounds the hill with more varied soils and is generally lighter, simpler and more affordable.",
+ fun_fact:"Hermitage Hill was reportedly planted by a returning Crusader knight who became a hermit — giving both the wine and appellation their name."},
+
+{category:"France",difficulty:"intermediate",
+ question:"What is the dominant red grape on Bordeaux's Left Bank, and which sub-appellations are most associated with it?",
+ options:["Merlot — Pomerol and Saint-Émilion","Cabernet Franc — Pauillac and Margaux","Cabernet Sauvignon — Pauillac, Margaux, and Médoc","Syrah — Graves and Pessac-Léognan"],correct:2,
+ explanation:"The Left Bank of Bordeaux is dominated by Cabernet Sauvignon, especially in the Médoc (with famous sub-appellations Pauillac and Margaux) and Graves/Pessac-Léognan. The cool Gironde estuary climate suits later-ripening Cabernet Sauvignon.",
+ fun_fact:"Pauillac is widely considered Bordeaux's most important appellation for Cabernet Sauvignon, home to three of the five First Growths."},
+
+{category:"France",difficulty:"advanced",
+ question:"What makes Pouilly-Fumé different from Pouilly-Fuissé?",
+ options:["Pouilly-Fumé is Burgundy Chardonnay; Pouilly-Fuissé is Loire Sauvignon Blanc","Pouilly-Fumé is Loire Sauvignon Blanc; Pouilly-Fuissé is Burgundy Chardonnay","Both are Loire Sauvignon Blanc from different villages","Both are Burgundy Chardonnay from different hillsides"],correct:1,
+ explanation:"These are two entirely different wines that confuse many students. Pouilly-Fumé is from the Loire Valley and made from Sauvignon Blanc. Pouilly-Fuissé is from the Mâconnais sub-region of Burgundy and made from Chardonnay.",
+ fun_fact:"The 'Fumé' in Pouilly-Fumé reportedly refers to the smoky ('fumé') quality of the wine, or possibly the morning mists over the Loire vineyards."},
+
+{category:"France",difficulty:"advanced",
+ question:"In the Bordeaux classification system, which side of the river uses a different quality hierarchy for its wines?",
+ options:["Left Bank, classified in 1855 by Médoc châteaux","Right Bank (Saint-Émilion has its own separate classification; Pomerol has none)","Northern Rhône, classified by village quality","The Graves region uses the 1855 classification exclusively"],correct:1,
+ explanation:"The 1855 Bordeaux Classification ranked mainly Left Bank Médoc châteaux (plus Sauternes). Saint-Émilion has its own separate classification (last revised in 2022), and Pomerol has no official classification at all, despite containing Pétrus — one of the world's most expensive wines.",
+ fun_fact:"Mouton-Rothschild was the only château ever upgraded in the 1855 classification, moving from Second to First Growth in 1973 after decades of lobbying."},
+
+{category:"France",difficulty:"advanced",
+ question:"Condrieu in the Northern Rhône is unusual because it makes a single-varietal white wine. Which grape is it?",
+ options:["Marsanne","Roussanne","Viognier","Grenache Blanc"],correct:2,
+ explanation:"Condrieu is a rare and prestigious Northern Rhône appellation producing 100% Viognier — an aromatic white wine with blossom, peach, and apricot aromas. It is often lightly oaked. Château-Grillet (a single estate) is an even more exclusive single-varietal Viognier from within Condrieu.",
+ fun_fact:"Viognier was nearly extinct in the 1960s with fewer than 30 acres planted worldwide; its revival was led by Condrieu's winemakers and spread globally."},
+
+// ── MORE MIXED GRAPES ────────────────────
+{category:"Grapes",difficulty:"beginner",
+ question:"Which red grape is most associated with Mendoza, Argentina?",
+ options:["Carmenère","Pinotage","Malbec","Tempranillo"],correct:2,
+ explanation:"Malbec is Argentina's signature red grape, with Mendoza being its heartland. Argentina produces some of the world's finest Malbec, often with full body, high tannins, and ripe blackberry and plum flavours.",
+ fun_fact:"At Mendoza's high altitude (700–1100m), Malbec develops thick skins for UV protection, contributing to its deep colour and firm tannins."},
+
+{category:"Grapes",difficulty:"beginner",
+ question:"What is Pinotage, and where is it from?",
+ options:["A blend of Pinot Noir and Cabernet in France","A South African crossing of Pinot Noir and Cinsault","A Californian Zinfandel clone","An Italian variety similar to Primitivo"],correct:1,
+ explanation:"Pinotage was created in South Africa in 1925 by crossing Pinot Noir and Cinsault (then called Hermitage). It produces wines ranging from light and fruity to full-bodied, often with coffee, chocolate, and smoke from oak ageing.",
+ fun_fact:"Pinotage was first commercially released in 1961 and remains a uniquely South African variety found almost nowhere else."},
+
+{category:"Grapes",difficulty:"intermediate",
+ question:"Grenache (Garnacha) is described as having 'low acidity' and 'high sugar levels.' What does this typically mean for the resulting wine?",
+ options:["Light, low-alcohol wines with high acidity","Full-bodied wines with high potential alcohol and lower acidity, often needing blending","Always sweet wines due to high residual sugar","Wines that cannot be aged"],correct:1,
+ explanation:"Grenache's low acidity and high natural sugar levels mean it can produce full-bodied wines with high alcohol. It is often blended (e.g. in GSM blends with Syrah and Mourvèdre, or in Châteauneuf-du-Pape) partly because it can lack structure on its own.",
+ fun_fact:"Grenache is the world's second most planted red grape variety, despite being less well-known than Cabernet Sauvignon or Merlot."},
+
+{category:"Grapes",difficulty:"intermediate",
+ question:"Tempranillo in Rioja is often described as 'medium acidity, medium tannins.' Which ageing classification would be most aged and complex?",
+ options:["Joven (young)","Crianza","Reserva","Gran Reserva"],correct:3,
+ explanation:"In Rioja, Gran Reserva is the highest ageing tier, requiring a minimum of 5 years total (including at least 2 in oak). These wines show the most developed flavours of dried fruit, leather, mushroom, and vanilla from extensive oak contact.",
+ fun_fact:"Not every year in Rioja produces Gran Reserva wines — they're only made in exceptional vintages, making them relatively rare."},
+
+{category:"Grapes",difficulty:"advanced",
+ question:"Sémillon from Hunter Valley, Australia is notable for a counterintuitive style. What is it?",
+ options:["Made very sweet with botrytis","Picked very early for low alcohol and high acidity, then ages into a rich, honeyed style without oak","Always blended with Sauvignon Blanc","A full-bodied, heavily oaked white wine"],correct:1,
+ explanation:"Hunter Valley Sémillon is picked very early (low alcohol ~10–11%) before full ripeness, keeping acidity high. Unoaked. Initially it seems lean and simple, but with 5–15 years of bottle age it transforms into a complex, honeyed, toasty style — unique in the wine world.",
+ fun_fact:"A well-aged Hunter Valley Sémillon can taste like it was fermented in oak — even though it never touched a barrel — due to bottle-aged complexity."},
+
+// ── MORE REGIONS ─────────────────────────
+{category:"Regions",difficulty:"beginner",
+ question:"Which country is the home of Pinotage?",
+ options:["France","Argentina","Australia","South Africa"],correct:3,
+ explanation:"Pinotage was created in South Africa and is considered the country's signature red grape. It is grown almost exclusively in South Africa, particularly in Stellenbosch and Paarl in the Western Cape.",
+ fun_fact:"South Africa is home to the Cape Winelands, one of the world's most biodiverse wine regions, near the Cape of Good Hope."},
+
+{category:"Regions",difficulty:"intermediate",
+ question:"What is Priorat known for in the Spanish wine world?",
+ options:["Light, everyday Tempranillo blends","Old-vine Garnacha producing some of Spain's most powerful, expensive wines","Crisp Albariño whites from the Atlantic coast","Producing Cava sparkling wine"],correct:1,
+ explanation:"Priorat (DOCa) in Catalunya produces some of Spain's most powerful and expensive wines, based on old-vine Garnacha grown on llicorella (slate and quartz) soils. The wines are highly concentrated, full-bodied, and command top prices.",
+ fun_fact:"Priorat is one of only two DOCa regions in Spain (along with Rioja), recognising its exceptional and consistent wine quality."},
+
+{category:"Regions",difficulty:"intermediate",
+ question:"Oregon is best known for which red grape variety, and how does its style differ from California?",
+ options:["Zinfandel — richer and more alcoholic than California","Cabernet Sauvignon — more herbaceous than Napa","Pinot Noir — more complex and fresh with subtle oak, compared to California's riper style","Merlot — always lighter and more delicate"],correct:2,
+ explanation:"Oregon (particularly the Willamette Valley) is celebrated for Pinot Noir that tends to be more Burgundian in style — complex, fresh, with red fruit and subtle oak (smoke, cloves) — compared to California's riper, more fruit-forward, vanilla-oaked examples.",
+ fun_fact:"Oregon winemakers famously invited Burgundy's Robert Drouhin to establish an estate there in 1987, cementing its Pinot Noir credentials."},
+
+{category:"Regions",difficulty:"advanced",
+ question:"Which South African region is specifically known for Sauvignon Blanc with green fruit and sometimes wet-stone character?",
+ options:["Stellenbosch","Constantia","Elgin","Walker Bay"],correct:2,
+ explanation:"Elgin is a high-altitude, cool-climate region in South Africa that excels at producing crisp Sauvignon Blanc with green fruit flavours (apple, gooseberry) and sometimes wet stone mineral character — distinct from Constantia's more tropical style.",
+ fun_fact:"Elgin's apple orchards historically dominated the landscape; wine came later, but the cool climate proved equally suited to premium varieties."},
+
+// ── MORE STYLES ──────────────────────────
+{category:"Styles",difficulty:"beginner",
+ question:"What does 'unoaked' mean in wine production?",
+ options:["The wine was aged in very old neutral oak","The wine was never in contact with oak at any point","The wine is cheaper","The wine is always sweet"],correct:1,
+ explanation:"Unoaked wine has had no contact with oak — neither barrel ageing nor oak chips/staves. This preserves primary fruit aromas and freshness, as seen in Chablis (unoaked Chardonnay) or Sauvignon Blanc.",
+ fun_fact:"Chablis is the world's most famous unoaked Chardonnay — its lack of oak is considered a feature, not a flaw, highlighting its terroir."},
+
+{category:"Styles",difficulty:"intermediate",
+ question:"Cava, Spain's traditional method sparkling wine, uses which local grape varieties (not Champagne grapes)?",
+ options:["Tempranillo, Garnacha, Monastrell","Macabeo, Xarel-lo, Parellada","Albariño, Verdejo, Viura","Palomino, Pedro Ximénez, Muscat"],correct:1,
+ explanation:"Cava is made primarily from indigenous Spanish grapes: Macabeo, Xarel-lo, and Parellada (for whites), using the same traditional method as Champagne with second fermentation in the bottle.",
+ fun_fact:"Cava production is not restricted to one region — wines from Catalunya, Rioja, and other areas can all be labelled Cava if they meet the production criteria."},
+
+{category:"Styles",difficulty:"advanced",
+ question:"Pedro Ximénez (PX) Sherry is known for which extreme characteristic?",
+ options:["It is the driest style of Sherry","It is deeply sweet, dark, and viscous from sun-dried PX grapes","It is sparkling and light-bodied","It is fortified to the highest alcohol level of all Sherries"],correct:1,
+ explanation:"Pedro Ximénez Sherry is made from PX grapes that are sun-dried (like a raisin method) to extreme sugar concentration before pressing and fermenting. The resulting wine is intensely sweet, viscous, and dark — almost syrup-like — with flavours of dried fruit, chocolate, and coffee.",
+ fun_fact:"Pedro Ximénez is sometimes poured over vanilla ice cream as a dessert — its thick sweetness is like a liquid Christmas pudding."},
+
+// ── EXTRA MIXED QUESTIONS ────────────────
+{category:"Grapes",difficulty:"beginner",
+ question:"Which red grape has the synonym Primitivo and is grown in both California and Puglia, Italy?",
+ options:["Grenache","Malbec","Zinfandel","Pinotage"],correct:2,
+ explanation:"Zinfandel and Primitivo are genetically identical grapes. In California, it's called Zinfandel (producing big red wines or White Zinfandel rosé). In Puglia, Italy, it's Primitivo — typically softer, fruitier, and drier.",
+ fun_fact:"DNA testing in the 1990s finally confirmed Zinfandel and Primitivo are the same variety, tracing their common ancestor to Croatia's Crljenak Kaštelanski."},
+
+{category:"Grapes",difficulty:"intermediate",
+ question:"Albariño from Rías Baixas is noted for high acidity. What is the dominant climate influence there?",
+ options:["Hot, dry Mediterranean climate","Cool, wet Atlantic (maritime) climate","Extreme continental climate with very cold winters","Warm, semi-arid desert climate"],correct:1,
+ explanation:"Rías Baixas is in Galicia on Spain's northwest Atlantic coast. The cool, wet maritime climate produces grapes with naturally high acidity and moderate alcohol — ideal for Albariño's refreshing, citrus-driven style.",
+ fun_fact:"Albariño vines are traditionally trained on high pergolas to allow air circulation and prevent the mould that thrives in Galicia's rainy climate."},
+
+{category:"Regions",difficulty:"beginner",
+ question:"Marlborough, New Zealand is best known for which white wine?",
+ options:["Chardonnay","Riesling","Pinot Gris","Sauvignon Blanc"],correct:3,
+ explanation:"Marlborough is the world's most famous Sauvignon Blanc region. Its wines are known for their intense passionfruit, green capsicum, and herbaceous aromas, with high acidity and a refreshing, dry finish.",
+ fun_fact:"Cloudy Bay's 1985 Marlborough Sauvignon Blanc essentially created the international market for New Zealand wine with one harvest."},
+
+{category:"Numbers",difficulty:"beginner",
+ question:"At what temperature should a light to medium-bodied white wine and rosé be served?",
+ options:["6–8°C","7–10°C","10–13°C","15–18°C"],correct:1,
+ explanation:"Light to medium-bodied whites and rosés are served at 7–10°C — cold enough to be refreshing and to preserve delicate aromas, but not so cold that flavours are muted.",
+ fun_fact:"A common mistake is serving full-bodied whites (like Meursault) too cold — below 10°C mutes their complex oak and lees flavours."},
+
+{category:"Styles",difficulty:"beginner",
+ question:"Which of the following is NOT a type of Sherry?",
+ options:["Fino","Oloroso","Pedro Ximénez","Grüner Veltliner"],correct:3,
+ explanation:"Grüner Veltliner is an Austrian white wine grape — not a Sherry. Fino, Oloroso, and Pedro Ximénez (PX) are all legitimate Sherry styles from Jerez, Spain.",
+ fun_fact:"Austria's Grüner Veltliner is the country's most planted grape and makes elegant dry whites — nothing to do with Sherry!"},
+
+{category:"France",difficulty:"beginner",
+ question:"Which region in France produces Beaujolais, and what is the grape?",
+ options:["Burgundy, Pinot Noir","South of France, Gamay","Beaujolais, Gamay (south of Burgundy)","Loire, Cabernet Franc"],correct:2,
+ explanation:"Beaujolais is technically south of Burgundy and produces wines from the Gamay grape. Beaujolais crus (like Fleurie, Moulin-à-Vent, Morgon) are the most prestigious, while Beaujolais Nouveau is released just weeks after harvest.",
+ fun_fact:"Beaujolais Nouveau is released on the third Thursday of November every year — a global celebration timed to maximise its fun, fresh-fruit character."},
+
+{category:"Italy",difficulty:"beginner",
+ question:"Which Italian wine is made from the Glera grape using the tank method?",
+ options:["Chianti","Barolo","Prosecco","Soave"],correct:2,
+ explanation:"Prosecco is Italy's famous sparkling wine, made from the Glera grape in Veneto (and Friuli) using the tank (Charmat) method. It is known for fresh, fruity aromas of apple, pear, and white peach.",
+ fun_fact:"Prosecco DOC is the world's largest wine appellation by volume, covering vast areas across northeastern Italy."},
+
+{category:"Grapes",difficulty:"advanced",
+ question:"Furmint is primarily susceptible to botrytis, enabling Tokaji Aszú production. What role does its high acidity play in the final wine?",
+ options:["It makes the wine taste dry despite residual sugar","It counterbalances the intense sweetness, giving Tokaji Aszú its famous tension and ageing potential","It prevents botrytis from forming on the grapes","It adds petrol aromas similar to Riesling"],correct:1,
+ explanation:"Furmint's naturally very high acidity is crucial in Tokaji Aszú. Without it, the wine's intense sweetness (from botrytis concentration) would be cloying. The acidity creates a perfect tension, making the wine feel balanced rather than heavy, and contributing to its extraordinary decades-long ageing potential.",
+ fun_fact:"The best Tokaji Aszú is rated by 'puttonyos' — the number of baskets of botrytised berries added, with 6 puttonyos being the richest style."},
+
+{category:"Regions",difficulty:"advanced",
+ question:"What soil type is found in the Mosel, Germany, and how does it benefit Riesling?",
+ options:["Terra rossa limestone — warms the vine in summer","Slate (Schiefer) — absorbs heat during the day and releases it at night, aiding ripening on steep north-facing slopes","Sandy loam — excellent drainage","Volcanic basalt — retains moisture for hot years"],correct:1,
+ explanation:"The Mosel's steep valley slopes are covered in blue/grey Devonian slate (Schiefer). Slate absorbs solar heat during the day and radiates it back at night, helping Riesling ripen in this cool, northerly climate. The mineral quality of slate is also thought to contribute to the wine's distinctive character.",
+ fun_fact:"Some Mosel vineyard slopes are so steep (up to 65° gradient) that all work must be done by hand — making them among the world's most labour-intensive wine sites."}
+
+]; // END QUESTION_BANK
+
+// ════════════════════════════════════════
+//  LOCAL QUESTION PICKER (replaces API)
+// ════════════════════════════════════════
+const TOPIC_CATEGORIES = {
+  mixed:   null, // all
+  grapes:  ['Grapes'],
+  regions: ['Regions'],
+  numbers: ['Numbers'],
+  styles:  ['Styles'],
+  italy:   ['Italy'],
+  france:  ['France'],
+};
+const DIFF_ORDER = { beginner: 0, intermediate: 1, advanced: 2 };
+
+function pickQuestions(num, topic, diff) {
+  // Filter by category
+  const catFilter = TOPIC_CATEGORIES[topic];
+  let pool = catFilter
+    ? QUESTION_BANK.filter(q => catFilter.includes(q.category))
+    : [...QUESTION_BANK];
+
+  // Filter by difficulty (beginner gets all; intermediate gets int+adv; advanced only adv — fallback to wider if not enough)
+  let diffPool;
+  if (diff === 'beginner') diffPool = pool.filter(q => q.difficulty === 'beginner');
+  else if (diff === 'intermediate') diffPool = pool.filter(q => q.difficulty === 'intermediate');
+  else diffPool = pool.filter(q => q.difficulty === 'advanced');
+
+  // Fallback: if not enough, widen pool
+  if (diffPool.length < num) diffPool = pool;
+
+  // Shuffle and slice
+  const shuffled = diffPool.sort(() => Math.random() - 0.5);
+  // If still not enough, loop from full bank
+  let result = shuffled.slice(0, num);
+  if (result.length < num) {
+    const extra = [...QUESTION_BANK].sort(() => Math.random() - 0.5);
+    result = [...result, ...extra].slice(0, num);
+  }
+
+  // Randomise option order (so correct answer isn't always same position)
+  return result.map(q => {
+    const opts = q.options.map((o, i) => ({ text: o, correct: i === q.correct }));
+    opts.sort(() => Math.random() - 0.5);
+    return {
+      ...q,
+      options: opts.map(o => o.text),
+      correct: opts.findIndex(o => o.correct),
+    };
+  });
+}
+
+function fetchQuestions(num, topic, diff) {
+  return new Promise(resolve => {
+    // Simulate brief "loading" for UX continuity
+    setTimeout(() => resolve(pickQuestions(num, topic, diff)), 800);
+  });
+}
+
+// ════════════════════════════════════════
+//  GAME START
+// ════════════════════════════════════════
+async function startGame() {
+  const num = parseInt(document.getElementById('numQ').value);
+  const topic = document.getElementById('topic').value;
+  const diff = document.getElementById('diff').value;
+  timerSecs = parseInt(document.getElementById('timerSel').value);
+
+  players.forEach(p => { p.score=0; p.correct=0; p.answered=0; p.streak=0; p.maxStreak=0; });
+  currentQ = 0; currentPlayer = 0; questions = []; gameLog = [];
+
+  showScreen('loading');
+  questions = await fetchQuestions(num, topic, diff);
+  if (!questions || !questions.length) {
+    toast('Failed to load questions. Check your connection.');
+    showScreen('lobby'); return;
+  }
+  showScreen('game');
+  renderBoard();
+  showQ();
+}
+
+// ════════════════════════════════════════
+//  GAME LOOP
+// ════════════════════════════════════════
+function showQ() {
+  if (currentQ >= questions.length) { showResults(); return; }
+  answered = false;
+
+  const q = questions[currentQ];
+  const p = players[currentPlayer];
+
+  document.getElementById('progFill').style.width = `${(currentQ/questions.length)*100}%`;
+  document.getElementById('qNum').textContent = `${currentQ+1} / ${questions.length}`;
+  document.getElementById('catTag').textContent = q.category;
+  const turnBadge = document.getElementById('turnBadge');
+  if (players.length === 1) {
+    turnBadge.style.display = 'none';
+  } else {
+    turnBadge.style.display = 'flex';
+    turnBadge.innerHTML = `${p.avatar} ${p.name}'s Turn`;
+  }
+  document.getElementById('qText').textContent = q.question;
+
+  const letters = ['A','B','C','D'];
+  document.getElementById('optsGrid').innerHTML = q.options.map((opt,i) => `
+    <button class="opt" onclick="selectAnswer(${i})" data-i="${i}">
+      <span class="opt-letter">${letters[i]}</span>
+      ${opt}
+    </button>`).join('');
+
+  const expl = document.getElementById('explBox');
+  expl.classList.remove('show');
+  document.getElementById('explText').textContent = '';
+
+  const ar = document.getElementById('actionRow');
+  ar.style.display = 'flex';
+  document.getElementById('funFact').classList.remove('show');
+  document.getElementById('funFact').textContent = '';
+  document.getElementById('skipBtn').style.display = 'inline-flex';
+  document.getElementById('actionRow').querySelector('.btn-next').style.display = 'none';
+
+  // animate card
+  const card = document.getElementById('qCard');
+  card.style.animation = 'none';
+  void card.offsetWidth;
+  card.style.animation = 'riseIn 0.38s ease';
+
+  startTimer();
+  renderBoard();
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  clearTimer();
+
+  const q = questions[currentQ];
+  const p = players[currentPlayer];
+  const correct = idx === q.correct;
+  const skipped = idx === -1;
+  const btns = document.querySelectorAll('.opt');
+
+  btns.forEach(b => b.disabled = true);
+  btns[q.correct].classList.add('correct');
+  if (!correct && !skipped) btns[idx].classList.add('wrong');
+
+  // Log for study summary
+  gameLog.push({
+    player: p.name,
+    playerAvatar: p.avatar,
+    question: q.question,
+    category: q.category,
+    correct: correct,
+    skipped: skipped,
+    chosenIdx: idx,
+    correctIdx: q.correct,
+    options: q.options,
+    explanation: q.explanation
+  });
+
+  p.answered++;
+  if (correct) {
+    p.streak++;
+    if (p.streak > p.maxStreak) p.maxStreak = p.streak;
+
+    const timeBonus = timerSecs > 0 ? Math.ceil((timerLeft/timerSecs)*50) : 0;
+    const streakBonus = p.streak >= 3 ? Math.min((p.streak - 2) * 25, 100) : 0;
+    const total = 100 + timeBonus + streakBonus;
+    p.score += total;
+    p.correct++;
+
+    if (p.streak >= 3) {
+      const fire = p.streak >= 5 ? '🔥🔥' : '🔥';
+      toast(`${p.avatar} ${fire} ${p.streak}x STREAK! +${total} pts`);
+    } else if (timeBonus > 20) {
+      toast(`${p.avatar} ⚡ Speed bonus! +${total} pts`);
+    } else {
+      toast(`${p.avatar} Correct! +100 pts`);
+    }
+  } else {
+    p.streak = 0;
+    if (!skipped) toast(`${p.avatar} Incorrect! Answer: ${['A','B','C','D'][q.correct]}`);
+  }
+
+  // Explanation
+  document.getElementById('explText').textContent = q.explanation;
+  document.getElementById('explBox').classList.add('show');
+
+  // Fun fact
+  if (q.fun_fact) {
+    const ff = document.getElementById('funFact');
+    ff.textContent = `💡 ${q.fun_fact}`;
+    ff.classList.add('show');
+  }
+
+  document.getElementById('actionRow').style.display = 'flex';
+  document.getElementById('skipBtn').style.display = 'none';
+  document.getElementById('actionRow').querySelector('.btn-next').style.display = 'inline-flex';
+  renderBoard();
+}
+
+function skipQ() {
+  if (answered) return;
+  clearTimer();
+  answered = true;
+  players[currentPlayer].streak = 0;
+  const q = questions[currentQ];
+  gameLog.push({
+    player: players[currentPlayer].name,
+    playerAvatar: players[currentPlayer].avatar,
+    question: q.question, category: q.category,
+    correct: false, skipped: true,
+    chosenIdx: -1, correctIdx: q.correct,
+    options: q.options, explanation: q.explanation
+  });
+  const btns = document.querySelectorAll('.opt');
+  btns.forEach(b => b.disabled = true);
+  btns[q.correct].classList.add('correct');
+  document.getElementById('explText').textContent = `Skipped. ${q.explanation}`;
+  document.getElementById('explBox').classList.add('show');
+  document.getElementById('actionRow').style.display = 'flex';
+  document.getElementById('skipBtn').style.display = 'none';
+  document.getElementById('actionRow').querySelector('.btn-next').style.display = 'inline-flex';
+  renderBoard();
+}
+
+function nextQ() {
+  currentQ++;
+  currentPlayer = (currentPlayer+1) % players.length;
+  showQ();
+}
+
+// ════════════════════════════════════════
+//  TIMER
+// ════════════════════════════════════════
+function startTimer() {
+  const wrap = document.getElementById('timerWrap');
+  if (!timerSecs) { wrap.style.display='none'; return; }
+  wrap.style.display = 'block';
+  timerLeft = timerSecs;
+  updateTimer();
+  timerInterval = setInterval(() => {
+    timerLeft--;
+    updateTimer();
+    if (timerLeft <= 0) {
+      clearTimer();
+      if (!answered) { toast(`⏰ Time's up!`); selectAnswer(-1); }
+    }
+  }, 1000);
+}
+function updateTimer() {
+  const frac = timerLeft / timerSecs;
+  const offset = CIRC * (1-frac);
+  const fill = document.getElementById('tFill');
+  fill.style.strokeDashoffset = offset;
+  fill.style.stroke = frac > 0.4 ? 'var(--gold-bright)' : frac > 0.2 ? '#D4803A' : '#C03030';
+  document.getElementById('tLabel').textContent = timerLeft;
+}
+function clearTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+// ════════════════════════════════════════
+//  SCOREBOARD
+// ════════════════════════════════════════
+function renderBoard() {
+  document.getElementById('scoreboard').innerHTML = players.map((p,i) => {
+    const streakBadge = p.streak >= 2 ? `<span class="streak-badge">${'🔥'.repeat(Math.min(p.streak,3))} x${p.streak}</span>` : '';
+    return `
+    <div class="s-chip ${i===currentPlayer?'active':''}">
+      <div class="active-dot"></div>
+      <span class="s-av">${p.avatar}</span>
+      <span class="s-name">${p.name}</span>
+      ${streakBadge}
+      <span class="s-pts">${p.score}</span>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+//  RESULTS
+// ════════════════════════════════════════
+function showResults() {
+  clearTimer();
+  showScreen('results');
+
+  const sorted = [...players].sort((a,b) => b.score-a.score);
+
+  // Podium
+  const podium = document.getElementById('podium');
+  if (sorted.length >= 2) {
+    const order = sorted.length>=3 ? [sorted[1],sorted[0],sorted[2]] : [sorted[1],sorted[0]];
+    const classes = ['p2','p1','p3'];
+    const medals = ['🥈','🥇','🥉'];
+    podium.innerHTML = order.map((p,i) => `
+      <div class="pod-slot ${classes[i]}">
+        <div class="pod-av">${p.avatar}</div>
+        <div class="pod-name">${p.name}</div>
+        <div class="pod-pts">${p.score} pts</div>
+        <div class="pod-block">${medals[i]}</div>
+      </div>`).join('');
+  } else { podium.style.display='none'; }
+
+  // Leaderboard
+  document.getElementById('resultList').innerHTML = sorted.map((p,i) => {
+    const acc = p.answered > 0 ? Math.round((p.correct/p.answered)*100) : 0;
+    const streakStr = p.maxStreak >= 2 ? `🔥 Best streak: ${p.maxStreak}` : '';
+    return `
+    <div class="result-row" style="animation-delay:${i*0.08}s">
+      <div class="r-rank ${i===0?'gold':''}">${i===0?'🥇':i+1}</div>
+      <div class="r-av">${p.avatar}</div>
+      <div class="r-info">
+        <div class="r-name">${p.name}</div>
+        <div class="r-sub">${p.correct}/${p.answered} correct · ${acc}% ${streakStr}</div>
+      </div>
+      <div class="r-pts">${p.score} pts</div>
+    </div>`;
+  }).join('');
+
+  // Build study summary
+  buildStudySummary(sorted);
+
+  // Save top score to leaderboard
+  maybeSaveHiScore(sorted);
+
+  if (sorted.length > 0) setTimeout(confetti, 400);
+}
+
+function buildStudySummary(sorted) {
+  // Category breakdown
+  const cats = {};
+  gameLog.forEach(log => {
+    if (!cats[log.category]) cats[log.category] = { correct: 0, total: 0 };
+    cats[log.category].total++;
+    if (log.correct) cats[log.category].correct++;
+  });
+
+  const catHtml = Object.entries(cats).sort((a,b) => (a[1].correct/a[1].total) - (b[1].correct/b[1].total)).map(([cat, data]) => {
+    const pct = Math.round((data.correct/data.total)*100);
+    const color = pct >= 70 ? 'var(--sage-light)' : pct >= 40 ? 'var(--gold)' : '#E07070';
+    const label = pct >= 70 ? '✓ Strong' : pct >= 40 ? '~ OK' : '✗ Study this!';
+    return `
+      <div class="cat-row">
+        <div class="cat-name">${cat}</div>
+        <div class="cat-bar-wrap"><div class="cat-bar" style="width:${pct}%;background:${color}"></div></div>
+        <div class="cat-pct" style="color:${color}">${pct}% <span class="cat-label">${label}</span></div>
+      </div>`;
+  }).join('');
+
+  // Missed questions
+  const missed = gameLog.filter(l => !l.correct && !l.skipped);
+  const skipped = gameLog.filter(l => l.skipped);
+  const letters = ['A','B','C','D'];
+
+  const missedHtml = [...missed, ...skipped].map(log => `
+    <div class="missed-card">
+      <div class="missed-meta">
+        <span class="missed-cat">${log.category}</span>
+        ${log.skipped ? '<span class="missed-tag skip">Skipped</span>' : '<span class="missed-tag wrong">Missed</span>'}
+        <span class="missed-player">${log.playerAvatar} ${log.player}</span>
+      </div>
+      <div class="missed-q">${log.question}</div>
+      <div class="missed-answer">✓ ${letters[log.correctIdx]}. ${log.options[log.correctIdx]}</div>
+      <div class="missed-expl">${log.explanation}</div>
+    </div>`).join('') || `<div style="color:var(--gray);font-size:0.8rem;text-align:center;padding:2rem">🎉 No missed questions — excellent!</div>`;
+
+  document.getElementById('studySummaryContent').innerHTML = `
+    <div class="summary-section">
+      <div class="summary-label">Category Performance</div>
+      <div class="cat-breakdown">${catHtml}</div>
+    </div>
+    <div class="summary-section">
+      <div class="summary-label">Questions to Review (${missed.length + skipped.length})</div>
+      <div class="missed-list">${missedHtml}</div>
+    </div>`;
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add('active');
+  document.getElementById(`tab-${tab}`).classList.add('active');
+}
+
+function playAgain() {
+  players.forEach(p => { p.score=0; p.correct=0; p.answered=0; p.streak=0; p.maxStreak=0; });
+  gameLog = [];
+  startGame();
+}
+
+// ════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'hiscores') renderHiScores();
+}
+function toast(msg) {
+  const area = document.getElementById('toastArea');
+  const t = document.createElement('div');
+  t.className='toast'; t.textContent=msg;
+  area.appendChild(t);
+  setTimeout(()=>t.remove(), 3000);
+}
+function confetti() {
+  const colors = ['#B8892A','#6B1A2C','#7EA874','#F5EFE0','#D4A84B','#8C2438'];
+  for (let i=0; i<90; i++) {
+    const p = document.createElement('div');
+    p.className='confetti-p';
+    p.style.cssText=`left:${Math.random()*100}vw;top:-10px;background:${colors[Math.floor(Math.random()*colors.length)]};transform:rotate(${Math.random()*360}deg);animation-duration:${1.5+Math.random()*2.5}s;animation-delay:${Math.random()*0.8}s;width:${5+Math.random()*8}px;height:${5+Math.random()*8}px;border-radius:${Math.random()>0.5?'50%':'2px'};`;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(), 4500);
+  }
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key==='Enter' && answered) nextQ();
+  if (['1','2','3','4'].includes(e.key) && !answered) {
+    const idx = parseInt(e.key)-1;
+    const btns = document.querySelectorAll('.opt:not(:disabled)');
+    if (btns[idx]) btns[idx].click();
+  }
+  if (e.key==='Escape') {
+    const active = document.querySelector('.screen.active');
+    if (active && ['cheatsheet','hiscores'].includes(active.id)) showScreen('lobby');
+  }
+});
+
+// ════════════════════════════════════════
+//  HIGH SCORES  (localStorage — works when file is saved locally)
+// ════════════════════════════════════════
+const HS_KEY = 'wset_trivia_hiscores';
+
+function loadHiScores() {
+  try { return JSON.parse(localStorage.getItem(HS_KEY)) || []; }
+  catch { return []; }
+}
+function saveHiScore(name, score, correct, total, topic, diff) {
+  const scores = loadHiScores();
+  scores.push({ name, score, correct, total, topic, diff, date: new Date().toLocaleDateString() });
+  scores.sort((a,b) => b.score - a.score);
+  scores.splice(20); // keep top 20
+  try { localStorage.setItem(HS_KEY, JSON.stringify(scores)); } catch {}
+}
+function renderHiScores() {
+  const scores = loadHiScores();
+  const el = document.getElementById('hiScoreList');
+  if (!scores.length) {
+    el.innerHTML = `<div style="color:var(--gray);text-align:center;padding:2.5rem;font-size:0.8rem">No scores yet — play a game to get on the board!</div>`;
+    return;
+  }
+  const medals = ['🥇','🥈','🥉'];
+  el.innerHTML = scores.map((s,i) => `
+    <div class="result-row" style="animation-delay:${i*0.05}s">
+      <div class="r-rank ${i===0?'gold':''}">${medals[i]||i+1}</div>
+      <div class="r-info">
+        <div class="r-name">${s.name}</div>
+        <div class="r-sub">${s.correct}/${s.total} · ${s.topic} · ${s.diff} · ${s.date}</div>
+      </div>
+      <div class="r-pts">${s.score} pts</div>
+    </div>`).join('');
+}
+function clearHiScores() {
+  if (!confirm('Clear all high scores?')) return;
+  try { localStorage.removeItem(HS_KEY); } catch {}
+  renderHiScores();
+  toast('High scores cleared.');
+}
+
+// Save top scorer after each game
+function maybeSaveHiScore(sorted) {
+  if (!sorted.length) return;
+  const p = sorted[0];
+  const topic = document.getElementById('topic')?.value || 'mixed';
+  const diff  = document.getElementById('diff')?.value  || 'intermediate';
+  saveHiScore(p.name, p.score, p.correct, p.answered, topic, diff);
+}
+
+</script>
+
+<!-- ══════════ CHEAT SHEET ══════════ -->
+<div class="screen" id="cheatsheet" style="justify-content:flex-start;padding:1.5rem 1rem 3rem">
+  <div style="width:100%;max-width:860px;margin:0 auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:700">📖 <em>WSET Level 2</em> Cheat Sheet</h2>
+      <button class="btn btn-ghost" onclick="showScreen('lobby')">← Back</button>
+    </div>
+    <div class="cs-grid">
+
+      <div class="cs-card">
+        <div class="cs-title">🌡️ Key Numbers</div>
+        <table class="cs-table">
+          <tr><th>Category</th><th>Low</th><th>Medium</th><th>High</th></tr>
+          <tr><td>Alcohol (still)</td><td>&lt;11%</td><td>11–13.9%</td><td>14%+</td></tr>
+          <tr><td>Alcohol (fortified)</td><td>15–16.4%</td><td>16.5–18.4%</td><td>18.5%+</td></tr>
+          <tr><td>Climate (mean temp)</td><td>≤16.5°C</td><td>16.5–18.5°C</td><td>18.5–21°C</td></tr>
+        </table>
+        <div class="cs-sub">Fermentation: White/Rosé 12–22°C · Red 20–32°C</div>
+      </div>
+
+      <div class="cs-card">
+        <div class="cs-title">🍶 Serving Temperatures</div>
+        <table class="cs-table">
+          <tr><td>Sweet wines</td><td>6–8°C</td></tr>
+          <tr><td>Sparkling</td><td>6–10°C</td></tr>
+          <tr><td>Light/medium white & rosé</td><td>7–10°C</td></tr>
+          <tr><td>Full-bodied white</td><td>10–13°C</td></tr>
+          <tr><td>Light-bodied red</td><td>13–18°C</td></tr>
+          <tr><td>Medium/full-bodied red</td><td>15–18°C</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <div class="cs-title">🇫🇷 France Key Regions</div>
+        <table class="cs-table">
+          <tr><th>Region</th><th>Grape(s)</th></tr>
+          <tr><td>Chablis</td><td>Chardonnay (unoaked)</td></tr>
+          <tr><td>Côte de Nuits</td><td>Pinot Noir</td></tr>
+          <tr><td>Côte de Beaune</td><td>Pinot Noir + Chardonnay</td></tr>
+          <tr><td>Bordeaux Left Bank</td><td>Cabernet Sauvignon</td></tr>
+          <tr><td>Bordeaux Right Bank</td><td>Merlot</td></tr>
+          <tr><td>Sauternes</td><td>Sémillon + Sauv Blanc (botrytis)</td></tr>
+          <tr><td>N. Rhône (Hermitage)</td><td>Syrah</td></tr>
+          <tr><td>S. Rhône (CdP)</td><td>Grenache-led</td></tr>
+          <tr><td>Sancerre / Pouilly-Fumé</td><td>Sauvignon Blanc</td></tr>
+          <tr><td>Vouvray</td><td>Chenin Blanc</td></tr>
+          <tr><td>Alsace</td><td>Riesling, Gewurz, Pinot Gris</td></tr>
+          <tr><td>Beaujolais</td><td>Gamay (carbonic maceration)</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <div class="cs-title">🇮🇹 Italy Key Regions</div>
+        <table class="cs-table">
+          <tr><th>Wine</th><th>Grape / Region</th></tr>
+          <tr><td>Barolo & Barbaresco</td><td>Nebbiolo — Piemonte</td></tr>
+          <tr><td>Chianti</td><td>Sangiovese — Tuscany</td></tr>
+          <tr><td>Brunello di Montalcino</td><td>Sangiovese — Tuscany</td></tr>
+          <tr><td>Amarone</td><td>Corvina appassimento — Veneto</td></tr>
+          <tr><td>Valpolicella</td><td>Corvina — Veneto</td></tr>
+          <tr><td>Soave</td><td>Garganega — Veneto</td></tr>
+          <tr><td>Prosecco</td><td>Glera tank method — Veneto</td></tr>
+          <tr><td>Gavi</td><td>Cortese — Piemonte</td></tr>
+          <tr><td>Fiano di Avellino</td><td>Fiano — Campania</td></tr>
+          <tr><td>Pinot Grigio</td><td>Pinot Grigio — Veneto/Friuli</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <div class="cs-title">🌍 World Regions Quick Map</div>
+        <table class="cs-table">
+          <tr><th>Region</th><th>Signature Wine(s)</th></tr>
+          <tr><td>Marlborough, NZ</td><td>Sauvignon Blanc</td></tr>
+          <tr><td>Central Otago, NZ</td><td>Pinot Noir (ripest in NZ)</td></tr>
+          <tr><td>Barossa Valley, AUS</td><td>Old-vine Shiraz</td></tr>
+          <tr><td>Coonawarra, AUS</td><td>Cabernet Sauv (terra rossa)</td></tr>
+          <tr><td>Hunter Valley, AUS</td><td>Sémillon (dry, ages well)</td></tr>
+          <tr><td>Mendoza, ARG</td><td>Malbec</td></tr>
+          <tr><td>Central Valley, CHL</td><td>Carmenère, Merlot</td></tr>
+          <tr><td>Napa Valley, USA</td><td>Cabernet Sauvignon (ripe)</td></tr>
+          <tr><td>Stellenbosch, SA</td><td>Cabernet, Cape Blend</td></tr>
+          <tr><td>Walker Bay, SA</td><td>Pinot Noir, Chardonnay</td></tr>
+          <tr><td>Rías Baixas, ESP</td><td>Albariño</td></tr>
+          <tr><td>Rioja, ESP</td><td>Tempranillo (Crianza/Reserva/GR)</td></tr>
+          <tr><td>Priorat, ESP</td><td>Old-vine Garnacha</td></tr>
+          <tr><td>Tokaj, HUN</td><td>Furmint / Tokaji Aszú</td></tr>
+          <tr><td>Mosel, GER</td><td>Riesling (light, medium-sweet)</td></tr>
+          <tr><td>Jerez, ESP</td><td>Sherry (Fino/Oloroso/PX)</td></tr>
+        </table>
+      </div>
+
+      <div class="cs-card">
+        <div class="cs-title">🍾 Sparkling & Special Methods</div>
+        <table class="cs-table">
+          <tr><th>Method</th><th>Wines</th></tr>
+          <tr><td>Traditional (in-bottle)</td><td>Champagne, Cava, Crémant</td></tr>
+          <tr><td>Tank / Charmat</td><td>Prosecco (Glera)</td></tr>
+          <tr><td>Appassimento (drying)</td><td>Amarone (dry), Recioto (sweet)</td></tr>
+          <tr><td>Botrytis / Noble rot</td><td>Sauternes, Vouvray, Tokaji Aszú</td></tr>
+          <tr><td>Carbonic maceration</td><td>Beaujolais Nouveau (banana/candy)</td></tr>
+          <tr><td>Lees ageing</td><td>Champagne, Meursault, Fiano</td></tr>
+        </table>
+        <div class="cs-sub">Fortified: Port = spirit mid-ferment (sweet). Sherry = spirit post-ferment. Fino (flor, dry) · Oloroso (oxidative, dry) · PX (very sweet).</div>
+      </div>
+
+      <div class="cs-card">
+        <div class="cs-title">🍇 Oak Flavours</div>
+        <table class="cs-table">
+          <tr><th>Oak Type</th><th>Flavours</th></tr>
+          <tr><td>American oak (new)</td><td>Vanilla, coconut, smoke/toast</td></tr>
+          <tr><td>French oak</td><td>Cedar, subtle spice, smoke</td></tr>
+          <tr><td>Unoaked</td><td>Pure fruit, high freshness</td></tr>
+        </table>
+        <div class="cs-sub">Synonyms: Syrah = Shiraz · Grenache = Garnacha · Zinfandel = Primitivo · Pinot Grigio ≈ Pinot Gris (same grape, different style)</div>
+      </div>
+
+      <div class="cs-card">
+        <div class="cs-title">🔑 Rioja Ageing Classifications</div>
+        <table class="cs-table">
+          <tr><th>Level</th><th>Minimum Ageing</th></tr>
+          <tr><td>Joven</td><td>Released young, minimal or no oak</td></tr>
+          <tr><td>Crianza</td><td>2 years total (min 1 yr oak)</td></tr>
+          <tr><td>Reserva</td><td>3 years total (min 1 yr oak)</td></tr>
+          <tr><td>Gran Reserva</td><td>5 years total (min 2 yrs oak)</td></tr>
+        </table>
+      </div>
+
+    </div>
+    <div style="text-align:center;margin-top:1.5rem">
+      <button class="btn btn-primary" onclick="showScreen('lobby')" style="max-width:220px">← Back to Lobby</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ HIGH SCORES ══════════ -->
+<div class="screen" id="hiscores" style="justify-content:flex-start;padding:2rem 1rem 3rem">
+  <div style="width:100%;max-width:560px;margin:0 auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:700">🏆 <em>High Scores</em></h2>
+      <button class="btn btn-ghost" onclick="showScreen('lobby')">← Back</button>
+    </div>
+    <div class="result-list" id="hiScoreList"></div>
+    <div style="text-align:center;margin-top:1.2rem">
+      <button class="btn btn-ghost" onclick="clearHiScores()" style="font-size:0.72rem;opacity:0.5">Clear all scores</button>
+    </div>
+    <div style="font-size:0.65rem;color:var(--gray);text-align:center;margin-top:0.8rem;opacity:0.6">
+      Scores are saved locally in your browser. Download the file to keep them permanently.
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
