@@ -631,6 +631,144 @@
     border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.6rem;
   }
 
+  /* ── QUESTION EDITOR ── */
+  #questionEditor { justify-content: flex-start; padding: 1.5rem 1rem 3rem; }
+
+  .qe-wrap { width: 100%; max-width: 680px; margin: 0 auto; }
+
+  .qe-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+  .qe-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem; font-weight: 700;
+  }
+  .qe-title em { font-style: italic; color: var(--gold-bright); }
+
+  .qe-form {
+    background: rgba(245,239,224,0.04);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 1.6rem 1.8rem; margin-bottom: 1.5rem;
+    position: relative; overflow: hidden;
+  }
+  .qe-form::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(180deg, var(--gold) 0%, var(--wine-mid) 100%);
+  }
+
+  .qe-field { margin-bottom: 1.1rem; }
+  .qe-label {
+    display: block; font-size: 0.58rem; text-transform: uppercase;
+    letter-spacing: 0.2em; color: var(--gold); margin-bottom: 0.4rem;
+  }
+  .qe-input, .qe-textarea, .qe-select {
+    width: 100%; background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 3px;
+    padding: 0.65rem 0.9rem; color: var(--parchment);
+    font-family: 'DM Mono', monospace; font-size: 0.8rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .qe-input:focus, .qe-textarea:focus, .qe-select:focus { border-color: var(--gold); }
+  .qe-input::placeholder, .qe-textarea::placeholder { color: var(--gray); }
+  .qe-textarea { resize: vertical; min-height: 70px; line-height: 1.6; }
+  .qe-select option { background: #1a0c10; }
+
+  .qe-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.1rem; }
+  @media(max-width:500px) { .qe-row { grid-template-columns: 1fr; } }
+
+  /* Answer options */
+  .qe-options { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.1rem; }
+  .qe-option-row {
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+  .qe-opt-letter {
+    min-width: 28px; height: 28px; border-radius: 2px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cormorant Garamond', serif; font-size: 1rem; color: var(--gray);
+    flex-shrink: 0;
+  }
+  .qe-option-row input[type="radio"] { display: none; }
+  .qe-correct-btn {
+    flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--gray); cursor: pointer; font-size: 0.75rem;
+    transition: all 0.18s; display: flex; align-items: center; justify-content: center;
+  }
+  .qe-correct-btn.selected {
+    background: rgba(74,103,65,0.3); border-color: var(--sage-light);
+    color: var(--sage-light);
+  }
+  .qe-correct-btn:hover:not(.selected) { border-color: rgba(255,255,255,0.3); color: var(--parchment); }
+
+  .qe-correct-hint {
+    font-size: 0.6rem; color: var(--gray); margin-bottom: 0.6rem;
+    letter-spacing: 0.08em;
+  }
+
+  .qe-actions { display: flex; gap: 0.6rem; margin-top: 1.2rem; }
+
+  /* Saved questions list */
+  .qe-list-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 0.8rem;
+  }
+  .qe-list-label {
+    font-size: 0.6rem; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--gold);
+  }
+  .qe-list-count {
+    font-size: 0.68rem; color: var(--gray);
+  }
+
+  .qe-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+  .qe-item {
+    background: rgba(245,239,224,0.04); border: 1px solid var(--border);
+    border-left: 2px solid var(--gold); border-radius: 3px;
+    padding: 0.9rem 1rem; display: flex; gap: 0.8rem; align-items: flex-start;
+    animation: riseIn 0.3s ease;
+  }
+  .qe-item-body { flex: 1; }
+  .qe-item-meta {
+    display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap;
+  }
+  .qe-item-cat {
+    font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.15em;
+    color: var(--gold); border: 1px solid rgba(184,137,42,0.25);
+    padding: 0.1rem 0.4rem; border-radius: 1px;
+  }
+  .qe-item-diff {
+    font-size: 0.58rem; color: var(--gray);
+  }
+  .qe-item-q {
+    font-family: 'Cormorant Garamond', serif; font-size: 0.98rem;
+    color: var(--parchment); margin-bottom: 0.3rem; line-height: 1.4;
+  }
+  .qe-item-answer {
+    font-size: 0.7rem; color: var(--sage-light);
+  }
+  .qe-item-del {
+    background: none; border: none; color: var(--gray); cursor: pointer;
+    font-size: 1.1rem; padding: 0.1rem 0.3rem; transition: color 0.15s; flex-shrink: 0;
+  }
+  .qe-item-del:hover { color: #ff7070; }
+
+  .qe-empty {
+    color: var(--gray); font-size: 0.78rem; text-align: center;
+    padding: 2rem; font-style: italic;
+    border: 1px dashed rgba(255,255,255,0.08); border-radius: 3px;
+  }
+
+  .qe-tip {
+    font-size: 0.65rem; color: var(--gray); line-height: 1.7;
+    background: rgba(184,137,42,0.05); border: 1px solid rgba(184,137,42,0.12);
+    border-radius: 3px; padding: 0.8rem 1rem; margin-bottom: 1.2rem;
+  }
+  .qe-tip strong { color: var(--gold); }
+
 </style>
 </head>
 <body>
@@ -647,6 +785,7 @@
     <div style="display:flex;gap:0.6rem;margin-top:0.5rem">
       <button class="btn btn-sm" onclick="showScreen('cheatsheet')" style="font-size:0.68rem">📖 Cheat Sheet</button>
       <button class="btn btn-sm" onclick="showScreen('hiscores')" style="font-size:0.68rem">🏆 High Scores</button>
+      <button class="btn btn-sm" onclick="showScreen('questionEditor')" style="font-size:0.68rem">✏️ My Questions</button>
     </div>
   </div>
 
@@ -1847,6 +1986,131 @@ function maybeSaveHiScore(sorted) {
   saveHiScore(p.name, p.score, p.correct, p.answered, topic, diff);
 }
 
+// ════════════════════════════════════════
+//  CUSTOM QUESTIONS
+// ════════════════════════════════════════
+const CQ_KEY = 'wset_trivia_custom_questions';
+let qeCorrectIndex = -1; // which option is marked correct
+
+function getCQ() { try { return JSON.parse(localStorage.getItem(CQ_KEY)) || []; } catch { return []; } }
+function saveCQ(qs) { try { localStorage.setItem(CQ_KEY, JSON.stringify(qs)); } catch {} }
+
+function selectCorrect(idx) {
+  qeCorrectIndex = idx;
+  [0,1,2,3].forEach(i => {
+    document.getElementById(`qeCorrectBtn${i}`).classList.toggle('selected', i === idx);
+  });
+}
+
+function saveCustomQuestion() {
+  const question    = document.getElementById('qeQuestion').value.trim();
+  const opts        = [0,1,2,3].map(i => document.getElementById(`qeOpt${i}`).value.trim());
+  const explanation = document.getElementById('qeExplanation').value.trim();
+  const fun_fact    = document.getElementById('qeFunFact').value.trim();
+  const category    = document.getElementById('qeCategory').value;
+  const difficulty  = document.getElementById('qeDifficulty').value;
+
+  // Validation
+  if (!question) { toast('Please enter a question.'); return; }
+  if (opts.some(o => !o)) { toast('Please fill in all 4 answer options.'); return; }
+  if (qeCorrectIndex === -1) { toast('Please mark the correct answer (click ✓).'); return; }
+  if (!explanation) { toast('Please add an explanation.'); return; }
+
+  const newQ = { question, options: opts, correct: qeCorrectIndex, explanation, fun_fact, category, difficulty, custom: true };
+  const qs = getCQ();
+  qs.push(newQ);
+  saveCQ(qs);
+
+  clearQeForm();
+  renderQeList();
+  toast(`✓ Question added! You now have ${qs.length} custom question${qs.length !== 1 ? 's' : ''}.`);
+}
+
+function clearQeForm() {
+  document.getElementById('qeQuestion').value = '';
+  [0,1,2,3].forEach(i => {
+    document.getElementById(`qeOpt${i}`).value = '';
+    document.getElementById(`qeCorrectBtn${i}`).classList.remove('selected');
+  });
+  document.getElementById('qeExplanation').value = '';
+  document.getElementById('qeFunFact').value = '';
+  qeCorrectIndex = -1;
+}
+
+function deleteCustomQuestion(idx) {
+  const qs = getCQ();
+  qs.splice(idx, 1);
+  saveCQ(qs);
+  renderQeList();
+  toast('Question deleted.');
+}
+
+function clearAllCustomQuestions() {
+  if (!confirm('Delete all your custom questions?')) return;
+  saveCQ([]);
+  renderQeList();
+  toast('All custom questions cleared.');
+}
+
+function renderQeList() {
+  const qs = getCQ();
+  const letters = ['A','B','C','D'];
+  document.getElementById('qeCount').textContent = `${qs.length} question${qs.length !== 1 ? 's' : ''}`;
+
+  const el = document.getElementById('qeList');
+  if (!qs.length) {
+    el.innerHTML = `<div class="qe-empty">No custom questions yet — add your first one above!</div>`;
+    return;
+  }
+
+  el.innerHTML = qs.map((q, i) => `
+    <div class="qe-item">
+      <div class="qe-item-body">
+        <div class="qe-item-meta">
+          <span class="qe-item-cat">${q.category}</span>
+          <span class="qe-item-diff">${q.difficulty}</span>
+        </div>
+        <div class="qe-item-q">${q.question}</div>
+        <div class="qe-item-answer">✓ ${letters[q.correct]}. ${q.options[q.correct]}</div>
+      </div>
+      <button class="qe-item-del" onclick="deleteCustomQuestion(${i})" title="Delete">×</button>
+    </div>`).join('');
+}
+
+// Wire into showScreen so list renders when you open the editor
+const _origShowScreen = showScreen;
+showScreen = function(id) {
+  _origShowScreen(id);
+  if (id === 'questionEditor') renderQeList();
+};
+
+// ════════════════════════════════════════
+//  INJECT CUSTOM QUESTIONS INTO GAME
+// ════════════════════════════════════════
+// Wrap pickQuestions to append custom questions to the pool
+const _origPickQuestions = pickQuestions;
+pickQuestions = function(num, topic, diff) {
+  const custom = getCQ();
+
+  // Add custom questions to the bank for this session
+  // They match category filter if topic is mixed, or if their category matches
+  const catFilter = TOPIC_CATEGORIES[topic];
+  const eligible = custom.filter(q =>
+    !catFilter || catFilter.includes(q.category)
+  );
+
+  // Temporarily extend QUESTION_BANK
+  const originalLen = QUESTION_BANK.length;
+  QUESTION_BANK.push(...eligible);
+
+  const result = _origPickQuestions(num, topic, diff);
+
+  // Restore bank
+  QUESTION_BANK.splice(originalLen);
+
+  return result;
+};
+
 </script>
 
 <!-- ══════════ CHEAT SHEET ══════════ -->
@@ -1997,6 +2261,107 @@ function maybeSaveHiScore(sorted) {
     <div style="font-size:0.65rem;color:var(--gray);text-align:center;margin-top:0.8rem;opacity:0.6">
       Scores are saved locally in your browser. Download the file to keep them permanently.
     </div>
+  </div>
+</div>
+
+<!-- ══════════ QUESTION EDITOR ══════════ -->
+<div class="screen" id="questionEditor" style="justify-content:flex-start;padding:1.5rem 1rem 3rem">
+  <div class="qe-wrap">
+
+    <div class="qe-header">
+      <h2 class="qe-title">✏️ My <em>Questions</em></h2>
+      <button class="btn btn-ghost" onclick="showScreen('lobby')">← Back</button>
+    </div>
+
+    <div class="qe-tip">
+      <strong>How it works:</strong> Questions you add here are saved to your browser and automatically shuffled into every game alongside the built-in questions. They'll appear in Mixed mode and match whichever topic/difficulty you pick.
+    </div>
+
+    <!-- FORM -->
+    <div class="qe-form">
+
+      <div class="qe-field">
+        <label class="qe-label">Question</label>
+        <textarea class="qe-textarea" id="qeQuestion" placeholder="e.g. Which grape variety is used to make Barolo?" rows="2"></textarea>
+      </div>
+
+      <div class="qe-field">
+        <label class="qe-label">Answer Options — click ✓ to mark the correct one</label>
+        <div class="qe-correct-hint">Click the circle on the right of the correct answer ↓</div>
+        <div class="qe-options">
+          <div class="qe-option-row">
+            <div class="qe-opt-letter">A</div>
+            <input class="qe-input" id="qeOpt0" placeholder="Option A" style="margin:0" />
+            <button class="qe-correct-btn" id="qeCorrectBtn0" onclick="selectCorrect(0)" title="Mark as correct">✓</button>
+          </div>
+          <div class="qe-option-row">
+            <div class="qe-opt-letter">B</div>
+            <input class="qe-input" id="qeOpt1" placeholder="Option B" style="margin:0" />
+            <button class="qe-correct-btn" id="qeCorrectBtn1" onclick="selectCorrect(1)" title="Mark as correct">✓</button>
+          </div>
+          <div class="qe-option-row">
+            <div class="qe-opt-letter">C</div>
+            <input class="qe-input" id="qeOpt2" placeholder="Option C" style="margin:0" />
+            <button class="qe-correct-btn" id="qeCorrectBtn2" onclick="selectCorrect(2)" title="Mark as correct">✓</button>
+          </div>
+          <div class="qe-option-row">
+            <div class="qe-opt-letter">D</div>
+            <input class="qe-input" id="qeOpt3" placeholder="Option D" style="margin:0" />
+            <button class="qe-correct-btn" id="qeCorrectBtn3" onclick="selectCorrect(3)" title="Mark as correct">✓</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="qe-row">
+        <div class="qe-field" style="margin:0">
+          <label class="qe-label">Category</label>
+          <select class="qe-select" id="qeCategory">
+            <option value="Grapes">Grapes</option>
+            <option value="Regions">Regions</option>
+            <option value="Numbers">Numbers</option>
+            <option value="Styles">Styles</option>
+            <option value="Italy">Italy</option>
+            <option value="France">France</option>
+          </select>
+        </div>
+        <div class="qe-field" style="margin:0">
+          <label class="qe-label">Difficulty</label>
+          <select class="qe-select" id="qeDifficulty">
+            <option value="beginner">Beginner</option>
+            <option value="intermediate" selected>Intermediate</option>
+            <option value="advanced">Advanced</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="qe-field">
+        <label class="qe-label">Explanation <span style="opacity:0.5;font-size:0.9em">(shown after answering)</span></label>
+        <textarea class="qe-textarea" id="qeExplanation" placeholder="e.g. Nebbiolo is the grape behind Barolo and Barbaresco in Piemonte, Italy." rows="2"></textarea>
+      </div>
+
+      <div class="qe-field">
+        <label class="qe-label">Fun Fact <span style="opacity:0.5;font-size:0.9em">(optional)</span></label>
+        <input class="qe-input" id="qeFunFact" placeholder="e.g. Barolo requires a minimum of 5 years ageing before release." />
+      </div>
+
+      <div class="qe-actions">
+        <button class="btn btn-primary" onclick="saveCustomQuestion()" style="flex:1">+ Add Question</button>
+        <button class="btn btn-ghost" onclick="clearQeForm()">Clear</button>
+      </div>
+
+    </div>
+
+    <!-- SAVED LIST -->
+    <div class="qe-list-header">
+      <div class="qe-list-label">Saved Questions</div>
+      <div class="qe-list-count" id="qeCount">0 questions</div>
+    </div>
+    <div class="qe-list" id="qeList"></div>
+
+    <div style="text-align:center;margin-top:1.5rem">
+      <button class="btn btn-ghost" onclick="clearAllCustomQuestions()" style="font-size:0.68rem;opacity:0.4">Clear all my questions</button>
+    </div>
+
   </div>
 </div>
 
