@@ -447,6 +447,69 @@ body {
 .mr-fill  { fill: none; stroke-width: 2.5; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 0.6s ease; }
 .mr-label { font-size: 5.5px; fill: var(--gold); text-anchor: middle; font-family: 'DM Mono', monospace; }
 
+  /* ── OVERALL MASTERY BANNER ── */
+  .mastery-banner {
+    width: 100%; max-width: 900px; padding: 0 1.5rem 0.5rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .mb-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; }
+  .mb-bar { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--sage), var(--gold-bright)); transition: width 0.8s ease; }
+  .mb-label { font-size: 0.65rem; color: var(--gold); white-space: nowrap; }
+  .mb-streak { font-size: 0.65rem; color: var(--gray); white-space: nowrap; }
+
+  /* ── SPEED MODE BUTTON ── */
+  .btn-ghost.speed-on {
+    color: var(--gold-bright); border-color: rgba(212,168,75,0.4);
+    background: rgba(212,168,75,0.08);
+  }
+
+  /* ── TIMER RING IN STUDY BAR ── */
+  .timer-ring-wrap {
+    position: relative; flex-shrink: 0; width: 36px; height: 36px;
+  }
+  .timer-ring-wrap svg { transform: rotate(-90deg); display: block; }
+  .tr-track { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 3; }
+  .tr-fill {
+    fill: none; stroke: var(--gold-bright); stroke-width: 3;
+    stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.3s;
+  }
+  .tr-label {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.62rem; font-weight: 500; color: var(--parchment);
+  }
+
+  /* ── SPACED REP BADGE ── */
+  .sr-badge {
+    position: absolute; top: 0.7rem; right: 0.9rem;
+    font-size: 0.55rem; padding: 0.1rem 0.4rem; border-radius: 99px;
+    background: rgba(140,32,32,0.25); color: #F4A0A0;
+    border: 1px solid rgba(140,32,32,0.3);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* ── MOBILE POLISH ── */
+  @media (max-width: 520px) {
+    :root { --card-h: min(260px, 62vw); }
+    .r-btn { padding: 0.9rem 0.3rem; }
+    .r-icon { font-size: 1.6rem; }
+    .r-label { font-size: 0.58rem; }
+    .r-sub { display: none; }
+    .card-q { font-size: clamp(1rem, 4vw, 1.4rem); }
+    .card-a { font-size: clamp(0.88rem, 3.2vw, 1.2rem); }
+    .deck-grid { grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: 0 0.8rem 1.5rem; }
+    .deck-card { padding: 1rem 1rem; }
+    .deck-actions { padding: 0 0.8rem; flex-wrap: wrap; }
+    .site-header { padding: 1rem 0.8rem 0; }
+    .nav-pills { gap: 0.3rem; }
+    .nav-pill { font-size: 0.6rem; padding: 0.32rem 0.55rem; }
+    .hero-title { font-size: clamp(2.8rem, 11vw, 5rem); }
+    .rating-row { gap: 0.4rem; }
+    .mastery-pill { font-size: 0.58rem; padding: 0.2rem 0.5rem; }
+  }
+
 </style>
 </head>
 <body>
@@ -470,6 +533,12 @@ body {
     <p class="hero-sub">Tap a card to flip · Rate yourself · Master the exam</p>
   </div>
 
+  <div class="mastery-banner" id="masteryBanner" style="display:none">
+    <div class="mb-label" id="mbLabel">0% mastered</div>
+    <div class="mb-bar-wrap"><div class="mb-bar" id="mbBar" style="width:0%"></div></div>
+    <div class="mb-streak" id="mbStreak"></div>
+  </div>
+
   <div class="search-wrap">
     <span class="search-icon">🔍</span>
     <input class="search-input" id="searchInput" placeholder="Search all cards… (e.g. Barolo, serving temp, botrytis)" oninput="handleSearch(this.value)" />
@@ -484,6 +553,7 @@ body {
     </button>
     <button class="btn btn-ghost" onclick="selectAll()">Select All</button>
     <button class="btn btn-ghost" onclick="selectWeak()">📌 Study Weak Cards</button>
+    <button class="btn btn-ghost" id="speedBtn" onclick="toggleSpeedMode()" title="Timed speed mode">⏱️ Speed Mode: Off</button>
   </div>
 </div>
 
@@ -500,6 +570,14 @@ body {
     <div class="deck-label" id="studyDeckLabel">All Cards</div>
     <div class="prog-wrap"><div class="prog-fill" id="studyProg" style="width:0%"></div></div>
     <div class="card-counter" id="studyCounter">1 / 20</div>
+    <div class="timer-ring-wrap" id="timerRingWrap" style="display:none">
+      <svg width="36" height="36" viewBox="0 0 36 36">
+        <circle class="tr-track" cx="18" cy="18" r="14"/>
+        <circle class="tr-fill" id="timerRingFill" cx="18" cy="18" r="14"
+          stroke-dasharray="87.96" stroke-dashoffset="0"/>
+      </svg>
+      <div class="tr-label" id="timerLabel">15</div>
+    </div>
   </div>
 
   <div class="mastery-row" id="masteryRow">
@@ -595,135 +673,168 @@ body {
 //  FLASHCARD DATA
 // ════════════════════════════════════════
 const DECKS = [
+  // ── DECK 1: RED GRAPE CHARACTERISTICS ──────────────────────────────
   {
     id: 'grapes-red',
     name: 'Red Grapes',
     icon: '🍇',
-    desc: 'Cabernet Sauvignon, Merlot, Pinot Noir, Syrah, Grenache, Tempranillo, Nebbiolo and more.',
+    desc: 'Pinot Noir, Syrah, Grenache, Tempranillo, Nebbiolo, Sangiovese, Merlot, Cabernet Sauvignon and more — characteristics, acidity, tannins, flavours.',
     cards: [
-      { q: 'What are the key characteristics of <em>Cabernet Sauvignon</em>?', a: '<strong>Blackcurrant · Black cherry · Mint</strong>High acidity · High tannins · Medium-Full body. Oak common. Aged: dried fruit, earth. Warm/Moderate climate.' },
-      { q: 'What is the primary grape of Bordeaux\'s <em>Left Bank</em> (Médoc, Pauillac, Margaux)?', a: '<strong>Cabernet Sauvignon</strong>Blended with Merlot, Cab Franc. High tannins, needs time to soften. The great Left Bank châteaux age for decades.' },
-      { q: 'What are the key characteristics of <em>Merlot</em>?', a: '<strong>Red plum · Black plum · Cooked blackberry</strong>Medium acidity · Medium tannins. Softer than Cab Sauv. Right Bank Bordeaux dominant (Pomerol, Saint-Émilion).' },
-      { q: 'What is the <em>synonym</em> for Syrah in Australia?', a: '<strong>Shiraz</strong>Same grape, different name. Australia (esp. Barossa) = concentrated cooked black fruit, vanilla/coffee oak from American oak. France (Rhône) = Syrah, more peppery and herbal.' },
-      { q: 'What characterises <em>Syrah / Shiraz</em>?', a: '<strong>Black cherry · Blackberry · Black pepper · Herbal</strong>Medium-High acidity · Medium-High tannins. Oak common. Aged: dried fruit, leather, meat. Key regions: Hermitage, Barossa Valley.' },
-      { q: 'What makes <em>Grenache / Garnacha</em> unusual among red grapes?', a: '<strong>Low acidity · Thin skin · High natural sugar → High alcohol</strong>Red fruit (strawberry, red plum), white pepper, liquorice. Often blended. Châteauneuf-du-Pape, Priorat, Southern Rhône.' },
-      { q: 'Name the <em>Rioja ageing classifications</em> from youngest to oldest.', a: '<strong>Joven → Crianza → Reserva → Gran Reserva</strong>Gran Reserva = 5 years total, min 2 in oak. Grape: Tempranillo (sometimes blended with Garnacha).' },
-      { q: 'What are the flavour characteristics of <em>Tempranillo</em>?', a: '<strong>Strawberry · Raspberry · Red cherry · Blackberry</strong>Medium acidity · Medium tannins. Oaked or unoaked. Aged: dried fruit, leather, mushroom. Key regions: Rioja, Ribera del Duero (Spain).' },
-      { q: 'What grape makes <em>Barolo and Barbaresco</em> and what are its key traits?', a: '<strong>Nebbiolo</strong>High acidity · High tannins · Full body. Red cherry, rose, violet. Must be oak-aged. Aged: mushroom, tobacco, leather. Both from Piemonte, Italy.' },
-      { q: 'What grape makes <em>Chianti</em> and <em>Brunello di Montalcino</em>?', a: '<strong>Sangiovese</strong>High acidity · High tannins. Red cherry, red plum, dried herbs. Chianti = blended. Brunello = 100% Sangiovese, very powerful, long mandatory ageing.' },
-      { q: 'What is the <em>Corvina</em> grape used for?', a: '<strong>Valpolicella · Amarone · Recioto</strong>(all from Veneto, Italy). Standard Valpolicella = light. Amarone = appassimento (dried grapes), powerful and dry. Recioto = appassimento, sweet.' },
-      { q: 'Why does <em>Zinfandel</em> often produce high-alcohol wines?', a: '<strong>Ripens unevenly</strong> — some berries overripe while others are underripe at harvest. Overripe berries have very high sugar → high alcohol. Also made as White Zinfandel (medium-sweet rosé). Synonym: Primitivo (Italy).' },
-      { q: 'What is <em>Gamay</em> known for, and what production method is typical?', a: '<strong>Carbonic maceration</strong> → banana and candy aromas. High acidity · Low-Medium tannins · Light body. Fresh red fruit. Beaujolais, France. For early drinking.' },
-      { q: 'What is <em>Pinotage</em> and where is it from?', a: '<strong>South African crossing of Pinot Noir × Cinsault</strong>Medium-Full body. Red fruit. When oaked: coffee, chocolate, smoke. Western Cape, South Africa. Can age.' },
-      { q: 'What grape dominates <em>Châteauneuf-du-Pape</em>?', a: '<strong>Grenache (Garnacha)</strong>Southern Rhône, France. Full body, high alcohol. Up to 18 permitted grape varieties. Rich red fruit, spice, dried herbs.' },
-      { q: 'What is <em>Malbec</em> known for and where does it thrive?', a: '<strong>Mendoza, Argentina</strong>Full body · High tannins. Blackberry, black plum. Often oaked. Aged: dried fruit, meat. Originally from France (Cahors) but found its home in Argentina.' },
-      { q: 'What distinguishes <em>Carmenère</em> from Merlot?', a: '<strong>Green bell pepper · Eucalyptus · Black fruit</strong>Higher tannins than Merlot. Medium-High acidity. Central Valley, Chile. Was confused with Merlot until DNA testing in 1994.' },
+      { q: 'What are the key characteristics of <em>Pinot Noir</em>?', a: '<strong>Cool/Moderate climate · High acidity · Low–Medium tannins</strong><br>Flavours: strawberry, raspberry, red cherry. Thin-skinned. Careful use of oak. Typically single varietal. Also used in sparkling wines.<br>Aged: mushroom, forest floor.' },
+      { q: 'What are the key characteristics of <em>Cabernet Sauvignon</em>?', a: '<strong>Moderate/Warm · High acidity · High tannins · Medium–Full body</strong><br>Herbaceous (green bell pepper), mint, black fruit (blackcurrant, black cherry). Oak maturation common. Single varietal or blended.<br>Aged: dried fruit, earth, forest floor.' },
+      { q: 'What are the key characteristics of <em>Merlot</em>?', a: '<strong>Moderate/Warm · Medium acidity · Medium tannins · Light–Full body</strong><br>Just ripe: herbaceous, red fruit (strawberry, red plum). Ripe: black fruit (cooked blackberry, black plum). Oaked or unoaked.<br>Aged: dried fruit, tobacco.' },
+      { q: 'What are the key characteristics of <em>Syrah / Shiraz</em>?', a: '<strong>Moderate/Warm · Medium–High acidity · Medium–High tannins · Medium–Full body</strong><br>Black fruit (black cherry, blackberry), herbal, black pepper. Oak maturation common. Single varietal or blended.<br>Aged: dried fruit, leather, meat, earth.' },
+      { q: 'What are the key characteristics of <em>Grenache / Garnacha</em>?', a: '<strong>Warm · Low acidity · Low–Medium tannins · Thin-skinned · High sugar</strong><br>Red fruit (strawberry, red plum, red cherry), white pepper, liquorice. Oaked or unoaked. Often blended. Red or rosé.<br>Aged: earth, meat, dried fruit, caramel.' },
+      { q: 'What are the key characteristics of <em>Tempranillo</em>?', a: '<strong>Moderate/Warm · Medium acidity · Medium tannins · Light–Full body</strong><br>Red fruit (strawberry, raspberry, red cherry), black fruit (blackberry, black plum). Oaked or unoaked. Simple or complex.<br>Aged: dried fruit, leather, mushroom.' },
+      { q: 'What are the key characteristics of <em>Gamay</em>?', a: '<strong>Moderate · High acidity · Low–Medium tannins · Light body</strong><br>Red fruit: raspberry, red cherry, red plum. Typically unoaked. Carbonic maceration → banana and candy aromas. For early drinking.<br>Regions: Beaujolais (Fleurie).' },
+      { q: 'What are the key characteristics of <em>Nebbiolo</em>?', a: '<strong>High acidity · High tannins · Full body</strong><br>Red fruit (red cherry, red plum), floral (rose, violet), herbal (dried herbs). Oak maturation common. Typically single varietal.<br>Aged: mushroom, tobacco, leather.' },
+      { q: 'What are the key characteristics of <em>Sangiovese</em>?', a: '<strong>High acidity · High tannins · Medium–Full body</strong><br>Red fruit (red cherry, red plum), herbal (dried herbs). Often oaked. Often blended with local or international varieties.<br>Key wines: Chianti, Brunello di Montalcino.' },
+      { q: 'What are the key characteristics of <em>Corvina</em>?', a: '<strong>High acidity · Low–Medium tannins · Light–Full body</strong><br>Red fruit (red cherry, red plum). Often blended with local varieties. Appassimento method sometimes used.<br>Wines: Valpolicella, Amarone, Recioto della Valpolicella.' },
+      { q: 'What are the key characteristics of <em>Zinfandel / Primitivo</em>?', a: '<strong>Warm · Medium–High acidity · Medium–High tannins</strong><br>Red fruits (strawberry, raspberry) and black fruits (plum, black cherry). High sugar levels, ripens unevenly → high alcohol. Rose and red wines. Red wines often oaked.<br>Aged: earth, meat.' },
+      { q: 'What are the key characteristics of <em>Malbec</em>?', a: '<strong>Warm · High tannins · Full body</strong><br>Black fruit (blackberry, black plum). Often oaked. Blended or single varietal.<br>Aged: dried fruit, meat.<br>Key region: Mendoza, Argentina.' },
+      { q: 'What are the key characteristics of <em>Carmenère</em>?', a: '<strong>Warm · Medium–High acidity · High tannins · Full body</strong><br>Herbaceous (green bell pepper), herbal (eucalyptus), black fruit (blackberry). Often oaked. Blended or single varietal.<br>Aged: leather, earth. Key region: Central Valley, Chile.' },
+      { q: 'What are the key characteristics of <em>Pinotage</em>?', a: '<strong>Warm · High acidity · Medium tannins · Medium–Full body</strong><br>Red fruit (strawberry, raspberry, red cherry). Often oaked — takes on strong oak flavours: coffee, chocolate, smoke. Blended or single varietal. Can age.<br>Region: Western Cape, South Africa.' },
+      { q: 'What are the key characteristics of <em>Barbera</em>?', a: '<strong>High acidity · Low–Medium tannins</strong><br>Red fruit (red cherry, red plum), spice (black pepper). Oaked or unoaked. Typically single varietal. Simple or complex. Can be for early drinking or can age.<br>Region: Barbera d\'Asti, Piemonte.' },
+      { q: 'What are the key characteristics of <em>Montepulciano</em>?', a: '<strong>Medium acidity · High tannins</strong><br>Black fruit (black plum, black cherry). Oaked or unoaked. For early drinking.<br>Key wine: Montepulciano d\'Abruzzo, Italy.' },
     ]
   },
+
+  // ── DECK 2: WHITE GRAPE CHARACTERISTICS ────────────────────────────
   {
     id: 'grapes-white',
     name: 'White Grapes',
     icon: '🌿',
-    desc: 'Chardonnay, Sauvignon Blanc, Riesling, Chenin Blanc, Viognier, Gewurztraminer and more.',
+    desc: 'Chardonnay, Sauvignon Blanc, Riesling, Chenin Blanc, Viognier, Gewurztraminer, Pinot Gris and more — characteristics, climate, flavours.',
     cards: [
-      { q: 'What is <em>Chardonnay</em>\'s flavour range from cool to warm climates?', a: '<strong>Cool: Apple, pear, lemon, wet stones<br>Moderate: Lemon, peach, melon<br>Warm: Peach, pineapple, banana</strong>Medium-High acidity. Can be oaked or unoaked. Aged: hazelnut, mushroom.' },
-      { q: 'What is <em>Chablis</em> and what makes it distinctive?', a: '<strong>Unoaked Chardonnay from northern Burgundy</strong>Very high acidity. Flavours: apple, lemon, wet stones. Bone dry. Grown on Jurassic limestone — some say it gives a flinty, mineral quality.' },
-      { q: 'What are the key characteristics of <em>Sauvignon Blanc</em>?', a: '<strong>Grass · Green bell pepper · Gooseberry · Passion fruit</strong>High acidity · Dry · Unoaked (typically). For early drinking. Key regions: Sancerre, Pouilly-Fumé (Loire), Marlborough (NZ).' },
-      { q: 'How does Sauvignon Blanc differ between <em>Sancerre/Pouilly-Fumé</em> and <em>Marlborough NZ</em>?', a: '<strong>Sancerre/Pouilly-Fumé:</strong> Dry, high acid, green fruit, herbaceous, sometimes flinty/wet stones.<br><strong>Marlborough:</strong> Ripe tropical (passion fruit), green capsicum, intensely aromatic.' },
-      { q: 'What are the flavour and climate characteristics of <em>Riesling</em>?', a: '<strong>High acidity · Unoaked · Dry to sweet</strong>Just ripe: green fruit, citrus, floral. Extra ripe: stone fruit, tropical. Aged: honey, <strong>petrol</strong>. Cool/Moderate climate. Mosel, Alsace, Clare/Eden Valley.' },
-      { q: 'Why is <em>Chenin Blanc</em> described as versatile?', a: '<strong>Dry · Off-dry · Medium · Sweet · Sparkling</strong>High acidity preserves all styles. Susceptible to botrytis. Vouvray (Loire, France) — dry to sweet. Walker Bay (SA). Aged: honey, dried fruit, nuts.' },
-      { q: 'What is <em>Viognier</em> known for?', a: '<strong>Blossom · Peach · Apricot</strong>Low-Medium acidity. Medium-Full body. Dry. Condrieu (Northern Rhône) = single varietal white. Also co-fermented with Syrah in Côte-Rôtie (up to 20%).' },
-      { q: 'What makes <em>Gewurztraminer</em> distinctive?', a: '<strong>Rose · Lychee · Peach/Apricot</strong>Very aromatic. Low-Medium acidity. Full body. Dry to sweet. Alsace, France. Aged: honey, dried fruit. One of the most recognisable noses in wine.' },
-      { q: 'What is the difference between <em>Pinot Grigio</em> and <em>Pinot Gris</em>?', a: '<strong>Same grape — very different wines.</strong><br>Pinot Grigio (Italy): Light, high acid, simple, dry. Green apple, lemon.<br>Pinot Gris (Alsace): Full body, extra-ripe, pronounced, sometimes off-dry. Stone fruit, tropical.' },
-      { q: 'What is <em>Sémillon</em> known for in the Hunter Valley, Australia?', a: '<strong>Picked very early → low alcohol (10–11%)</strong>Lean when young. After 5–15 years: rich, honeyed, toasty. Never oaked. Unique in the world — ages spectacularly without oak or botrytis.' },
-      { q: 'What is <em>Albariño</em> and where is it from?', a: '<strong>Rías Baixas, Galicia, Spain</strong>High acidity · Dry · Medium body. Citrus (lemon, grapefruit), stone fruit (peach, apricot). Cool, wet Atlantic climate. For early drinking.' },
-      { q: 'What grape makes <em>Tokaji Aszú</em> and why does it work?', a: '<strong>Furmint</strong>Very high acidity counterbalances intense sweetness from botrytis. Tokaj, Hungary. Aged: dried fruit, caramel, nuts. Can age for decades. Rated by puttonyos (1–6).' },
-      { q: 'What is <em>Garganega</em> used for in Italy?', a: '<strong>Soave DOC</strong> (Veneto) — dry white, medium body, apple, pear, lemon, peach. Also used for sweet <strong>Recioto di Soave</strong> (appassimento method). Aged: honey, almond.' },
-      { q: 'What flavours define <em>Vouvray</em>?', a: '<strong>Chenin Blanc from the Loire Valley</strong>Apple, quince, honey, beeswax. Ranges from dry to rich sweet. Demi-Sec = off-dry/medium. High acidity allows decades of ageing.' },
+      { q: 'What are the key characteristics of <em>Chardonnay</em>?', a: '<strong>Cool/Moderate/Warm · Medium–High acidity · Light–Full body</strong><br>Cool: apple, pear, lemon, wet stones. Moderate: lemon, peach, melon. Warm: peach, pineapple, banana. Oaked or unoaked. Versatile. Used in sparkling wines.<br>Aged: hazelnut, mushroom.' },
+      { q: 'What are the key characteristics of <em>Sauvignon Blanc</em>?', a: '<strong>Cool/Moderate · High acidity · Dry · Light–Medium body</strong><br>Herbaceous, floral (grass, green bell pepper, asparagus). Just ripe: green fruits (apple, gooseberry), wet stones. Ripe: tropical fruit (passion fruit). Typically unoaked. Aromatic. For early drinking.' },
+      { q: 'What are the key characteristics of <em>Riesling</em>?', a: '<strong>Cool/Moderate · High acidity · Unoaked · Dry to Sweet · Light–Full body</strong><br>Just ripe: green fruit, citrus, floral. Extra ripe: stone fruit, tropical, dried fruit. Susceptible to botrytis. Many harvest options.<br>Aged: honey, petrol.' },
+      { q: 'What are the key characteristics of <em>Chenin Blanc</em>?', a: '<strong>Cool/Moderate/Warm · High acidity · Dry to Sweet</strong><br>Just ripe: green fruit (apple), citrus (lemon). Extra ripe: stone fruit (peach), tropical (pineapple, mango). Oaked or unoaked. Versatile climates. Susceptible to botrytis.<br>Aged: dried fruit, honey, nuts.' },
+      { q: 'What are the key characteristics of <em>Sémillon</em>?', a: '<strong>Moderate/Warm · Medium–High acidity · Light–Full body · Dry to Sweet</strong><br>Young: apple, lemon, grass. Developed: honey, nuts, raisins. Oaked or unoaked. Susceptible to botrytis. Sometimes blended with Sauvignon Blanc.<br>Can age.' },
+      { q: 'What are the key characteristics of <em>Furmint</em>?', a: '<strong>Moderate · High acidity · Dry to Sweet</strong><br>Susceptible to botrytis/noble rot. Oaked or unoaked.<br>Aged: dried fruit, caramel, nuts.<br>Key wine: Tokaji Aszú (Hungary) — sweet from botrytis-affected grapes.' },
+      { q: 'What are the key characteristics of <em>Viognier</em>?', a: '<strong>Moderate · Low–Medium acidity · Dry · Medium–Full body</strong><br>Floral (blossom), stone fruit (peach, apricot). Oaked or unoaked. Single varietal or blended.<br>Key region: Condrieu (Northern Rhône) — single varietal with light oak.' },
+      { q: 'What are the key characteristics of <em>Gewurztraminer</em>?', a: '<strong>Cool/Moderate · Low–Medium acidity · Dry to Sweet · Full body</strong><br>Floral (rose), stone fruit (peach, apricot), tropical (lychee). Typically unoaked. Aromatic variety.<br>Aged: honey, dried fruit. Key region: Alsace, France.' },
+      { q: 'What are the key characteristics of <em>Pinot Grigio</em>?', a: '<strong>Cool · High acidity · Dry · Light body · Simple</strong><br>Green apple, lemon. Typically unoaked. For early drinking.<br>Key regions: Veneto & delle Venezie (short finish) · Friuli-Venezia Giulia (more complex, fuller body).' },
+      { q: 'What are the key characteristics of <em>Pinot Gris</em> (Alsace)?', a: '<strong>Moderate · Medium acidity · Dry to Medium · Full body · Complex</strong><br>Lemon, stone fruit (peach), tropical (mango, banana). Typically unoaked. Extra-ripe, pronounced flavour.<br>Aged: honey, ginger. Contrast with Italian Pinot Grigio = lighter and simpler.' },
+      { q: 'What are the key characteristics of <em>Albariño</em>?', a: '<strong>Moderate · High acidity · Dry · Medium body</strong><br>Citrus (lemon, grapefruit), stone fruit (peach, apricot). Oaked or unoaked. For early drinking.<br>Key region: Rías Baixas, Spain.' },
+      { q: 'What are the key characteristics of <em>Cortese</em>?', a: '<strong>High acidity · Dry · Light body</strong><br>Floral (blossom), green fruit (apple, pear), citrus (lemon). Unoaked. For early drinking.<br>Key wine: Gavi, Piemonte, Italy.' },
+      { q: 'What are the key characteristics of <em>Garganega</em>?', a: '<strong>High acidity · Dry to Sweet · Medium body</strong><br>Green fruit (apple, pear), citrus (lemon), stone fruit (peach). Unoaked.<br>Aged: honey, almond. Key wines: Soave (dry) · Recioto di Soave (sweet, appassimento).' },
+      { q: 'What are the key characteristics of <em>Verdicchio</em>?', a: '<strong>High acidity · Dry · Medium body</strong><br>Green fruit (apple, pear), citrus (lemon), herbal (fennel). Unoaked.<br>Aged: honey, nuts. Key wine: Verdicchio dei Castelli di Jesi, Marche, Italy.' },
+      { q: 'What are the key characteristics of <em>Fiano</em>?', a: '<strong>Medium acidity · Dry · Medium–Full body</strong><br>Stone fruit (peach), tropical (melon, mango). Oaked or unoaked. Can be aged on lees.<br>Aged: honey, nuts. Key wine: Fiano di Avellino, Campania, Italy.' },
     ]
   },
+
+  // ── DECK 3: GRAPES BY REGION — FRANCE ──────────────────────────────
   {
     id: 'france',
     name: 'France',
     icon: '🇫🇷',
-    desc: 'Burgundy, Bordeaux, Rhône, Loire, Alsace, Beaujolais, Champagne.',
+    desc: 'Burgundy (Chablis, Côte d\'Or, Mâconnais), Bordeaux (Left/Right Bank, Sauternes), Rhône (N & S), Loire, Alsace, Beaujolais.',
     cards: [
-      { q: 'What are the two sub-regions of <em>Côte d\'Or</em> and their primary wines?', a: '<strong>Côte de Nuits:</strong> Mainly Pinot Noir (Gevrey-Chambertin, Nuits-Saint-Georges).<br><strong>Côte de Beaune:</strong> Pinot Noir + Chardonnay (Beaune, Pommard, Meursault, Puligny-Montrachet).' },
-      { q: 'What is <em>Chablis</em> and why is it famous?', a: '<strong>Unoaked Chardonnay — northern Burgundy</strong>Bone dry, very high acidity. Apple, lemon, wet stones. Grown on ancient Jurassic limestone. Considered the purest expression of Chardonnay terroir.' },
-      { q: 'What grape dominates Bordeaux\'s <em>Left Bank</em> vs <em>Right Bank</em>?', a: '<strong>Left Bank (Médoc, Pauillac, Margaux, Graves):</strong> Cabernet Sauvignon.<br><strong>Right Bank (Pomerol, Saint-Émilion):</strong> Merlot.' },
-      { q: 'What is <em>Sauternes</em> and how is it made?', a: '<strong>Sweet botrytis wine — Bordeaux</strong>Sémillon + Sauvignon Blanc. Ciron/Garonne rivers create morning mist (botrytis) + dry afternoons. Concentrated, honeyed, complex. Can age for decades.' },
-      { q: 'What wines come from <em>Sancerre</em> and <em>Pouilly-Fumé</em>?', a: '<strong>100% Sauvignon Blanc — Loire Valley</strong>Dry, high acidity. Green fruit, herbaceous, sometimes flinty/mineral. Often confused with Pouilly-Fuissé (which is Burgundy Chardonnay — completely different!).' },
-      { q: 'What is the difference between <em>Pouilly-Fumé</em> and <em>Pouilly-Fuissé</em>?', a: '<strong>Pouilly-Fumé:</strong> Loire Valley · Sauvignon Blanc · dry, herbaceous.<br><strong>Pouilly-Fuissé:</strong> Mâconnais, Burgundy · Chardonnay · concentrated, often oaked. Completely different wines!' },
-      { q: 'What is produced in <em>Vouvray</em>?', a: '<strong>Chenin Blanc — Loire Valley</strong>Ranges from dry to sweet. Demi-Sec = off-dry. Very high acidity allows decades of ageing. Apple, quince, honey, beeswax.' },
-      { q: 'What are the three key grapes of <em>Champagne</em>?', a: '<strong>Pinot Noir · Chardonnay · Pinot Meunier</strong>Traditional method (in-bottle fermentation). Aged on lees: biscuit, bread, cream. Blanc de Blancs = 100% Chardonnay. Blanc de Noirs = black grapes only.' },
-      { q: 'What are the key wines of the <em>Northern Rhône</em>?', a: '<strong>Red:</strong> Syrah — Hermitage, Côte-Rôtie, Crozes-Hermitage.<br><strong>White:</strong> Viognier — Condrieu (single varietal). Côte-Rôtie can blend up to 20% Viognier with Syrah.' },
-      { q: 'What is the difference between <em>Hermitage</em> and <em>Crozes-Hermitage</em>?', a: '<strong>Hermitage:</strong> Single steep granite hill · old vines · powerful · complex · expensive.<br><strong>Crozes-Hermitage:</strong> Surrounds the hill · varied soils · lighter · simpler · more affordable.' },
-      { q: 'What dominates the <em>Southern Rhône</em> and which wines are key?', a: '<strong>Grenache-led blends</strong>Châteauneuf-du-Pape = full body, high alcohol, up to 18 varieties. Côtes du Rhône = everyday drinking. Southern Rhône is warmer and broader than Northern Rhône.' },
-      { q: 'What grapes are used in <em>Alsace</em>?', a: '<strong>Riesling · Gewurztraminer · Pinot Gris</strong>(also Muscat, Sylvaner). Wines labelled by grape, not appellation — unique in France. Typically dry, aromatic, full-bodied. One of France\'s driest regions.' },
-      { q: 'What is <em>Beaujolais Cru</em> and how does it differ from basic Beaujolais?', a: '<strong>Gamay from 10 specific villages</strong>(Fleurie, Morgon, Moulin-à-Vent, etc.). More complex, age-worthy, and structured than Beaujolais Nouveau. Same grape, carbonic maceration method, but better terroir.' },
-      { q: 'What is <em>Condrieu</em>?', a: '<strong>100% Viognier — Northern Rhône</strong>Prestigious, rare, expensive. Blossom, peach, apricot aromas. Sometimes light vanilla oak. The heartland of Viognier before it spread worldwide.' },
+      { q: 'What grape and style defines <em>Chablis</em>?', a: '<strong>Chardonnay — Burgundy</strong><br>Dry, high acidity. Flavours: apple, lemon, wet stones. Unoaked. Grown on Jurassic limestone. The purest, most mineral expression of Chardonnay.' },
+      { q: 'What are the key wines of <em>Côte de Nuits</em>?', a: '<strong>Pinot Noir — Côte d\'Or, Burgundy</strong><br>Villages: Gevrey-Chambertin, Nuits-Saint-Georges. More flavour intensity, complexity and length than basic Burgundy.' },
+      { q: 'What are the key wines of <em>Côte de Beaune</em>?', a: '<strong>Pinot Noir + Chardonnay — Côte d\'Or, Burgundy</strong><br>Reds: Beaune, Pommard. Whites: Meursault, Puligny-Montrachet — oak or lees ageing common. More Chardonnay focus than Côte de Nuits.' },
+      { q: 'What wines come from the <em>Mâconnais</em>?', a: '<strong>Chardonnay — southern Burgundy</strong><br>Mâcon: fruity, unoaked, everyday drinking. Pouilly-Fuissé: concentrated, often oaked, more prestigious. Both are white Chardonnay.' },
+      { q: 'What grape dominates Bordeaux\'s <em>Left Bank</em> and which appellations?', a: '<strong>Cabernet Sauvignon — Left Bank Bordeaux</strong><br>Médoc, Haut-Médoc, Margaux, Pauillac (Graves/Pessac-Léognan also). Blended with Merlot and Cab Franc. High tannins, structure, long ageing potential.' },
+      { q: 'What grape dominates Bordeaux\'s <em>Right Bank</em> and which appellations?', a: '<strong>Merlot — Right Bank Bordeaux</strong><br>Pomerol, Saint-Émilion. Softer, plummier, more approachable than Left Bank. Also Cab Sauv and Merlot blended in Graves/Pessac-Léognan.' },
+      { q: 'What is <em>Sauternes</em> and how is it produced?', a: '<strong>Sémillon + Sauvignon Blanc — Bordeaux Left Bank</strong><br>Sweet wines from botrytis-affected grapes. Ciron/Garonne rivers create morning mist (botrytis) + dry sunny afternoons. Concentrated, honeyed, complex. Ages for decades.' },
+      { q: 'What wines come from <em>Sancerre</em> and <em>Pouilly-Fumé</em>?', a: '<strong>Sauvignon Blanc — Loire Valley</strong><br>Dry, high acidity, green fruit (apple), herbaceous (asparagus, grass), sometimes wet stones. ⚠️ Not to be confused with Pouilly-Fuissé (Burgundy Chardonnay).' },
+      { q: 'What is produced in <em>Vouvray</em>?', a: '<strong>Chenin Blanc — Loire Valley</strong><br>Ranges from dry to sweet. Off-dry/medium labelled Demi-Sec. Sweeter styles from extra-ripe or botrytis grapes. Fresh apple flavours. Unoaked. High acidity → long ageing.' },
+      { q: 'What wines come from <em>Condrieu</em> and <em>Hermitage</em>?', a: '<strong>Condrieu:</strong> Viognier, Northern Rhône — single varietal, light oak, floral + stone fruit.<br><strong>Hermitage:</strong> Syrah, Northern Rhône — powerful, complex, peppery. Top expression of Syrah in France.' },
+      { q: 'What is <em>Côte-Rôtie</em> and why is it unusual?', a: '<strong>Syrah — Northern Rhône</strong><br>Complex, peppery. Uniquely, small amounts of white Viognier can be co-fermented with the Syrah, adding floral aromas and texture.' },
+      { q: 'How does <em>Crozes-Hermitage</em> compare to Hermitage?', a: '<strong>Syrah — Northern Rhône</strong><br>Surrounds the Hermitage hill. Less intense, cheaper, more accessible than Hermitage. Good entry point into Northern Rhône Syrah.' },
+      { q: 'What dominates <em>Châteauneuf-du-Pape</em> in the Southern Rhône?', a: '<strong>Grenache / Garnacha — Southern Rhône</strong><br>Full-bodied, high alcohol. Blended style. Up to 18 permitted varieties. Rich red fruit, spice, warm earth. Quite different from Northern Rhône Syrah.' },
+      { q: 'What grapes are key in <em>Alsace</em>?', a: '<strong>Riesling, Pinot Gris, Gewurztraminer — Alsace</strong><br>Riesling: dry, pronounced citrus and stone fruit, high acidity. Pinot Gris: extra-ripe, medium-full body, pronounced. Gewurztraminer: aromatic, floral (rose), lychee. Wines labelled by grape — unique in France.' },
+      { q: 'What is <em>Beaujolais</em> made from and how?', a: '<strong>Gamay — Beaujolais</strong><br>Carbonic maceration → banana and candy aromas. Light, fruity, for early drinking. Fleurie is a quality Cru village. Beaujolais Nouveau released third Thursday of November.' },
+      { q: 'What is the <em>South of France</em> (Pays d\'Oc / Minervois) known for?', a: '<strong>Syrah, Grenache/Garnacha (blended in Minervois) · Syrah single varietal in Pays d\'Oc IGP</strong><br>Also: Chardonnay, Merlot, Cabernet Sauvignon, Sauvignon Blanc — dry, high acidity, tropical fruit + herbaceous.' },
     ]
   },
+
+  // ── DECK 4: GRAPES BY REGION — ITALY ───────────────────────────────
   {
     id: 'italy',
     name: 'Italy',
     icon: '🇮🇹',
-    desc: 'Piemonte, Tuscany, Veneto, Campania, Marche — and key wines like Barolo, Brunello, Amarone.',
+    desc: 'Piemonte (Barolo, Barbaresco, Gavi), Veneto (Soave, Valpolicella, Amarone, Prosecco), Tuscany (Chianti, Brunello), Campania, Marche, Puglia.',
     cards: [
-      { q: 'What makes <em>Barolo</em> and <em>Barbaresco</em> great — and how do they differ?', a: '<strong>Both: 100% Nebbiolo — Piemonte.</strong><br>Barolo: More powerful, longer min. ageing (38 months). "King of Italian Wines."<br>Barbaresco: More elegant, shorter min. ageing (26 months), more approachable.' },
-      { q: 'What is the <em>appassimento</em> method and which Italian wines use it?', a: '<strong>Drying harvested grapes for months</strong> to concentrate sugar and flavour.<br>Amarone della Valpolicella = fermented to dryness → powerful, dry, high alcohol.<br>Recioto della Valpolicella = fermentation stopped early → sweet.' },
-      { q: 'What is <em>Chianti</em> made from?', a: '<strong>Sangiovese — Tuscany</strong>High acidity · High tannins. Red cherry, dried herbs. Often blended. Chianti Classico = higher quality sub-zone. Brunello di Montalcino = 100% Sangiovese, most powerful version.' },
-      { q: 'What is <em>Brunello di Montalcino</em> and what makes it special?', a: '<strong>100% Sangiovese — Montalcino, Tuscany</strong>Very powerful, very high tannins. Minimum 5 years ageing before release. One of Italy\'s most prestigious and age-worthy wines.' },
-      { q: 'What is <em>Prosecco</em> made from and how is it produced?', a: '<strong>Glera grape — Veneto (and Friuli)</strong>Tank (Charmat) method — fermented in sealed tanks, not bottles. Fresh, fruity: apple, pear, white peach. Less complex than Champagne but more affordable.' },
-      { q: 'What is <em>Soave</em> and what grape is it made from?', a: '<strong>Garganega — Veneto</strong>Dry white, medium body, high acidity. Apple, pear, lemon, peach. Unoaked. Aged: honey, almond. Sweet version = Recioto di Soave (appassimento).' },
-      { q: 'What is <em>Amarone della Valpolicella</em>?', a: '<strong>Corvina blend — Veneto — Appassimento method</strong>Grapes dried 90–120 days → concentrated. Fermented dry (or near-dry). High alcohol (15–17%). Full body, high tannins. Dried fruit (prunes, raisins), chocolate, spice.' },
-      { q: 'What is <em>Gavi</em>?', a: '<strong>Cortese grape — Piemonte</strong>Dry white, high acidity, light body. Blossom, apple, pear, lemon. Unoaked. For early drinking. Also called Cortese di Gavi.' },
-      { q: 'What is <em>Fiano di Avellino</em>?', a: '<strong>Fiano grape — Campania (southern Italy)</strong>Medium acidity · Medium-Full body. Stone fruit (peach), tropical (melon, mango). Can age on lees. Aged: honey, nuts. Revived by Antonio Mastroberardino in the 1970s.' },
-      { q: 'What wine comes from the Marche region of Italy?', a: '<strong>Verdicchio dei Castelli di Jesi</strong>Verdicchio grape. Adriatic coast. Dry, high acidity, medium body. Apple, pear, lemon, fennel. Unoaked. Aged: honey, nuts.' },
-      { q: 'What is <em>Valpolicella</em> and how does it relate to Amarone?', a: '<strong>Basic: fresh Corvina blend — Veneto</strong>Light body, red cherry, red plum. For early drinking. Amarone = same grapes but appassimento (dried) and fermented dry → powerful. Ripasso = Valpolicella refermented over Amarone pomace.' },
-      { q: 'What is <em>Primitivo</em> in Italy and what grape is it?', a: '<strong>Zinfandel / Primitivo — Puglia, southern Italy</strong>Same grape. Puglia = soft, fruity, dry. California Zinfandel = bigger, more concentrated. DNA testing confirmed they are genetically identical.' },
+      { q: 'What grape and wine style is <em>Barolo</em>?', a: '<strong>Nebbiolo — Piemonte</strong><br>Powerful, full-bodied, very high tannins, high acidity. Red cherry, rose, violet. Must mature in oak. Aged: mushroom, tobacco, leather. "The King of Italian Wines."' },
+      { q: 'What grape and wine style is <em>Barbaresco</em>?', a: '<strong>Nebbiolo — Piemonte</strong><br>Same grape as Barolo but generally more elegant and approachable. Shorter minimum ageing. High acidity, high tannins. Aged: mushroom, tobacco, leather.' },
+      { q: 'What grape is <em>Gavi</em> made from?', a: '<strong>Cortese — Piemonte</strong><br>Dry white, high acidity, light body. Blossom, apple, pear, lemon. Unoaked. For early drinking.' },
+      { q: 'What grape is <em>Barbera d\'Asti</em> made from?', a: '<strong>Barbera — Piemonte</strong><br>High acidity, low-medium tannins. Red cherry, red plum, black pepper. Oaked or unoaked. Simple or complex. Can be for early drinking or aged.' },
+      { q: 'What grape and style is <em>Soave</em>?', a: '<strong>Garganega — Veneto</strong><br>Dry white, medium body, high acidity. Apple, pear, lemon, peach. Unoaked. Aged: honey, almond. Sweet version = Recioto di Soave (appassimento method).' },
+      { q: 'What is <em>Valpolicella</em> and how does it compare to Amarone?', a: '<strong>Corvina blend — Veneto</strong><br>Standard Valpolicella: light body, red cherry, red plum. For early drinking.<br>Amarone: same grapes but appassimento (dried) → powerful, dry, high alcohol, high tannins.' },
+      { q: 'What is <em>Amarone della Valpolicella</em> and how is it made?', a: '<strong>Corvina blend — Veneto — Appassimento method</strong><br>Grapes partially dried → concentrated. Fermented to dry or near-dry. High alcohol (15–17%), full body, high tannins. Dried fruit (prunes, raisins, figs), chocolate, spice.' },
+      { q: 'What is <em>Recioto della Valpolicella</em>?', a: '<strong>Corvina blend — Veneto — Appassimento method</strong><br>Same as Amarone process, but fermentation stopped early → residual sugar remains → sweet wine. Intense dried fruit flavours.' },
+      { q: 'What is <em>Fiano di Avellino</em>?', a: '<strong>Fiano — Campania (southern Italy)</strong><br>Dry white, medium acidity, medium-full body. Stone fruit (peach), tropical (melon, mango). Can be aged on lees. Aged: honey, nuts.' },
+      { q: 'What is <em>Verdicchio dei Castelli di Jesi</em>?', a: '<strong>Verdicchio — Marche</strong><br>Dry white, high acidity, medium body. Apple, pear, lemon, herbal (fennel). Unoaked. Aged: honey, nuts.' },
+      { q: 'What is <em>Brunello di Montalcino</em>?', a: '<strong>Sangiovese — Tuscany</strong><br>Powerful, full-bodied, very high tannins. Must mature in oak. One of Italy\'s most prestigious wines. Long ageing potential.' },
+      { q: 'What is <em>Chianti</em>?', a: '<strong>Sangiovese — Tuscany</strong><br>High acidity, high tannins, medium-full body. Red cherry, dried herbs. Often blended. Chianti Classico = higher quality sub-zone.' },
+      { q: 'What is <em>Primitivo</em> (Zinfandel) from Puglia?', a: '<strong>Zinfandel / Primitivo — Puglia, southern Italy</strong><br>Soft, fruity, dry. Same grape as California Zinfandel. Warm climate gives ripe black and red fruit. Medium-high tannins.' },
+      { q: 'What are the Veneto <em>Pinot Grigio</em> appellations and their quality levels?', a: '<strong>Veneto & delle Venezie:</strong> Short finish, acceptable to good quality.<br><strong>Friuli-Venezia Giulia:</strong> More complex, fuller body — the premium expression of Italian Pinot Grigio.' },
     ]
   },
+
+  // ── DECK 5: GRAPES BY REGION — REST OF WORLD ───────────────────────
   {
     id: 'world',
-    name: 'New World',
+    name: 'Rest of World',
     icon: '🌍',
-    desc: 'Australia, New Zealand, USA, Argentina, Chile, South Africa — key regions and styles.',
+    desc: 'Australia, New Zealand, USA, Argentina, Chile, South Africa, Spain, Germany, Hungary — key regions and their signature styles.',
     cards: [
-      { q: 'What is <em>Barossa Valley</em> most famous for?', a: '<strong>Old-vine Shiraz — South Australia</strong>Some vines over 150 years old — among the world\'s oldest. Concentrated, full-bodied. Cooked black fruit, vanilla/coffee from American oak. High alcohol.' },
-      { q: 'What makes <em>Coonawarra</em> in South Australia distinctive?', a: '<strong>Terra rossa soil over limestone</strong>Thin strip (15km × 2km) of red clay-rich soil. Famous for Cabernet Sauvignon with herbal/mint character and black fruit. Very precisely defined wine zone.' },
-      { q: 'What is <em>Marlborough, New Zealand</em> best known for?', a: '<strong>Sauvignon Blanc</strong>Intense passion fruit, green capsicum, herbaceous aromas. High acidity. Cool, sunny, dry climate. Cloudy Bay\'s 1985 vintage put NZ wine on the world map.' },
-      { q: 'What makes <em>Central Otago</em> Pinot Noir distinctive?', a: '<strong>World\'s most southerly wine region</strong>(45°+ south). Continental climate: warm days, very cold nights. Produces New Zealand\'s ripest, most powerful Pinot Noir. Intense red/black fruit.' },
-      { q: 'What is <em>Mendoza, Argentina</em> known for?', a: '<strong>Malbec</strong>High altitude (700–1100m) — UV protection creates thick skins → deep colour, firm tannins. Ripe blackberry, black plum. Argentina produces over 70% of world\'s Malbec wine.' },
-      { q: 'What is <em>Carmenère</em> and why is Chile significant for it?', a: '<strong>Chile\'s signature red grape</strong>Once confused with Merlot until 1994. Green bell pepper, eucalyptus, blackberry. High tannins. Central Valley. Thought extinct in its Bordeaux homeland after phylloxera.' },
-      { q: 'What is <em>Napa Valley</em> Cabernet Sauvignon known for?', a: '<strong>USA\'s most famous wine region</strong>Warm days, cool nights (Bay fog). Ripe black fruit, full body, high alcohol. New American oak → pronounced vanilla. Sub-zones: Calistoga, Oakville, Rutherford.' },
-      { q: 'What is <em>Stellenbosch</em> known for in South Africa?', a: '<strong>Cabernet Sauvignon, Merlot, and the Cape Blend</strong>(must include Pinotage). Complex, age-worthy red wines. Also produces Chenin Blanc. South Africa\'s premium wine heartland.' },
-      { q: 'What is <em>Walker Bay, South Africa</em> famous for?', a: '<strong>Pinot Noir, Chardonnay, and Chenin Blanc</strong>Cool maritime climate. South Africa\'s most Burgundian region. Sometimes called South Africa\'s answer to Burgundy. Hemel-en-Aarde ("Heaven and Earth") Valley.' },
-      { q: 'What climate does <em>Rías Baixas</em> have and why does it suit Albariño?', a: '<strong>Cool, wet Atlantic (maritime) climate</strong>Galicia, northwest Spain. High rainfall → vines trained high on pergolas for air circulation. Naturally high acidity → Albariño\'s citrus freshness and refreshing style.' },
-      { q: 'What is <em>Priorat</em> and why are its wines so powerful?', a: '<strong>Old-vine Garnacha (and Cariñena) — Catalunya, Spain</strong>Llicorella (slate and quartz) soils. Very low yields from old vines → extreme concentration. One of Spain\'s two DOCa regions. Some of Spain\'s most expensive wines.' },
-      { q: 'What is <em>Tokaji Aszú</em>?', a: '<strong>Sweet botrytis wine — Tokaj, Hungary</strong>Furmint grape. Rated 3–6 puttonyos (baskets of botrytised berries). Very high acidity counterbalances intense sweetness. Complex: dried apricot, honey, caramel. Ageing potential: 50+ years.' },
+      { q: 'What is <em>Barossa Valley</em> (Australia) famous for?', a: '<strong>Syrah / Shiraz + Grenache/Garnacha + Sémillon</strong><br>Old vines, concentrated full-bodied Shiraz: cooked black fruit, black pepper, oak (vanilla, coffee). Grenache: concentrated red fruit and spice from old vines.' },
+      { q: 'What grapes define <em>Clare Valley</em> and <em>Eden Valley</em>, Australia?', a: '<strong>Riesling — South Australia</strong><br>Dry, pronounced aromas of lime, peach, blossom and petrol. High acidity. Ages very well — the petrol note develops beautifully over time.' },
+      { q: 'What is <em>Coonawarra</em> (Australia) known for?', a: '<strong>Cabernet Sauvignon — South Australia</strong><br>Terra rossa (red clay over limestone) soil. Distinctive herbal (mint), black fruit, and oak (smoke and cedar) character.' },
+      { q: 'What is <em>Adelaide Hills</em> (Australia) known for?', a: '<strong>Chardonnay + Sauvignon Blanc — South Australia</strong><br>Chardonnay: medium body, high acidity, carefully balanced with oak. Sauvignon Blanc: fresh and fruity, sometimes blended with Sémillon.' },
+      { q: 'What is <em>Hunter Valley</em> (Australia) known for?', a: '<strong>Sémillon + Syrah / Shiraz — Southeastern Australia</strong><br>Sémillon: dry, single varietal, light body, light alcohol. Shiraz: medium-bodied, medium-high tannins, fresh black fruit. Both age well.' },
+      { q: 'What is <em>Margaret River</em> (Australia) known for?', a: '<strong>Cabernet Sauvignon + Chardonnay + Merlot + Sauvignon Blanc — Western Australia</strong><br>Cab Sauv: ripe black fruit, subtle oak. Chardonnay: medium-full body, ripe stone fruit (peach), tropical (pineapple). Sauvignon Blanc: concentrated herbaceous.' },
+      { q: 'What is <em>Marlborough</em> (New Zealand) known for?', a: '<strong>Sauvignon Blanc + Chardonnay + Pinot Noir — South Island NZ</strong><br>Sauvignon Blanc: all styles, experimental approach. Chardonnay: ripe lemon, peach, melon; high acidity, subtle oak.' },
+      { q: 'What makes <em>Central Otago</em> (New Zealand) special?', a: '<strong>Pinot Noir — South Island NZ</strong><br>Ripest and most powerfully flavoured Pinot Noir in NZ. Pronounced fruit (strawberry, red cherry), medium-full body, medium tannins. Often oaked, needs ageing.' },
+      { q: 'What is <em>Martinborough</em> and <em>Hawke\'s Bay</em> known for?', a: '<strong>Martinborough:</strong> Pinot Noir — North Island NZ.<br><strong>Hawke\'s Bay:</strong> Cabernet Sauvignon, Merlot (light/fruity to full-bodied), Chardonnay (full body, pronounced stone fruit).' },
+      { q: 'What is <em>Casablanca Valley</em> (Chile) known for?', a: '<strong>Pinot Noir + Chardonnay + Sauvignon Blanc — Chile</strong><br>Pinot Noir: flavours of cooked strawberries. Cool coastal climate allows these cool-climate varieties to thrive.' },
+      { q: 'What is <em>Central Valley</em> (Chile) known for?', a: '<strong>Carmenère + Merlot + Cabernet Sauvignon + Chardonnay + Sauvignon Blanc</strong><br>Carmenère: Chile\'s signature. Maipo/Colchagua: Cab Sauv with distinctive herbal (mint), herbaceous (green pepper), black fruit and oak. Merlot: soft, medium-bodied.' },
+      { q: 'What is <em>Mendoza</em> (Argentina) known for?', a: '<strong>Malbec — Argentina</strong><br>Full-bodied, high tannins, black fruit (blackberry, black plum). Often oaked. Argentina\'s signature grape — makes the most celebrated Malbec in the world.' },
+      { q: 'What is <em>Napa Valley</em> (California, USA) known for?', a: '<strong>Cabernet Sauvignon + Chardonnay + Merlot + Sauvignon Blanc</strong><br>Cab Sauv: ripest and full-bodied, sub-zones Calistoga, Oakville, Rutherford. Chardonnay: full-bodied, tropical fruit, vanilla from new oak. Sauvignon Blanc: oaked, smoky.' },
+      { q: 'What is <em>Oregon</em> (USA) known for?', a: '<strong>Pinot Noir + Chardonnay</strong><br>Pinot Noir: complex, fresh red fruit, subtle oak (smoke, cloves) — Burgundian in style. Chardonnay: high acidity. Cool, rainy climate produces elegant, restrained wines.' },
+      { q: 'What is <em>Sonoma</em> and <em>Santa Barbara</em> (California, USA) known for?', a: '<strong>Sonoma:</strong> Pinot Noir (ripe red fruit, vanilla oak), Cab Sauvignon, Chardonnay, Merlot.<br><strong>Santa Barbara:</strong> Pinot Noir (ripe red fruit, vanilla), Chardonnay (tropical, high alcohol, new oak).' },
+      { q: 'What is <em>California Zinfandel</em> known for?', a: '<strong>Zinfandel / Primitivo — California</strong><br>White Zinfandel: medium-sweet rosé. Red: pronounced aromas of black fruit (blackberry, black plum), dried fruit (raisin, prune) and oak (vanilla, coffee). High alcohol.' },
+      { q: 'What is <em>Stellenbosch</em> (South Africa) known for?', a: '<strong>Cabernet Sauvignon + Merlot — Western Cape</strong><br>Cab Sauv: used in Cape Blend (must include Pinotage). Merlot: complex, age-worthy. South Africa\'s premium red wine heartland.' },
+      { q: 'What is <em>Walker Bay</em> (South Africa) known for?', a: '<strong>Pinot Noir + Chardonnay + Chenin Blanc — Western Cape</strong><br>Pinot Noir: vibrant red fruit. Chardonnay: high acidity, ripe stone fruit, tropical, oak. Cool maritime climate. South Africa\'s most Burgundian region.' },
+      { q: 'What is <em>Constantia</em> and <em>Elgin</em> (South Africa) known for?', a: '<strong>Constantia:</strong> Sauvignon Blanc — refreshing, ripe tropical fruit and herbaceous aromas.<br><strong>Elgin:</strong> Sauvignon Blanc — green fruit flavours (apple) and sometimes wet stones. High-altitude, cool climate.' },
+      { q: 'What is <em>Rioja</em> (Spain) known for?', a: '<strong>Tempranillo (+ Garnacha blend) — Spain</strong><br>Ranges from simple fruity to complex oak-aged. Classifications: Joven (young), Crianza, Reserva, Gran Reserva. Garnacha: sometimes blended in.' },
+      { q: 'What is <em>Ribera del Duero</em> (Spain) known for?', a: '<strong>Tempranillo — Spain</strong><br>Full-bodied, fresh black-fruit flavours. Often considered Spain\'s top quality region for Tempranillo alongside Rioja.' },
+      { q: 'What is <em>Priorat</em> and <em>Navarra</em> (Spain) known for?', a: '<strong>Priorat:</strong> Grenache/Garnacha — old vines, most powerful full-bodied Garnacha in Spain. DOCa status.<br><strong>Navarra:</strong> Grenache/Garnacha — dry rosé wines.' },
+      { q: 'What is <em>Rías Baixas</em> (Spain) known for?', a: '<strong>Albariño — Spain</strong><br>Citrus (lemon, grapefruit), stone fruit (peach, apricot). High acidity, dry, medium body. Cool, wet Atlantic climate. For early drinking.' },
+      { q: 'What does <em>Germany</em> (Mosel, Rheingau, Pfalz) produce?', a: '<strong>Riesling — Germany</strong><br>Mosel: lighter body, medium sweetness to balance very high acidity. Rheingau: drier and more body than Mosel. Pfalz: dry, medium-bodied.' },
+      { q: 'What is <em>Tokaj</em> (Hungary) known for?', a: '<strong>Furmint — Hungary</strong><br>Tokaji Aszú: sweet from grapes affected by botrytis. Very high acidity balances intense sweetness. Complex, ageable. Rated by puttonyos.' },
     ]
   },
+
+  // ── DECK 6: STYLES, METHODS & NUMBERS ──────────────────────────────
   {
     id: 'styles',
-    name: 'Styles & Methods',
+    name: 'Styles & Numbers',
     icon: '🍾',
-    desc: 'Sparkling, sweet, fortified wines, production techniques, oak, and serving temperatures.',
+    desc: 'Sparkling methods, sweet wines, fortified wines, oak, serving temperatures, alcohol levels, fermentation temperatures, and climate thresholds.',
     cards: [
-      { q: 'What is the <em>Traditional Method</em> (méthode traditionnelle)?', a: '<strong>Second fermentation in the bottle</strong>Creates bubbles and complexity (biscuit, bread, cream from lees autolysis). Used in: Champagne, Cava, Crémant. More expensive and complex than tank method.' },
-      { q: 'What is the <em>Tank (Charmat) Method</em> and which wine uses it?', a: '<strong>Second fermentation in sealed tanks</strong>Preserves fresh fruit aromas. Less expensive. Used for <strong>Prosecco</strong> (Glera grape, Veneto). Also used for some other sparkling wines worldwide.' },
-      { q: 'What is <em>noble rot (botrytis cinerea)</em> and how does it work?', a: '<strong>Beneficial mould that concentrates grapes</strong>Humid mornings allow botrytis to form. Dry afternoons prevent it becoming grey (bad) rot. Dehydrates grapes → concentrated sugar + acidity + complex honey/apricot flavours. Sauternes, Vouvray, Tokaji Aszú.' },
-      { q: 'What is the <em>appassimento</em> method?', a: '<strong>Harvested grapes dried on racks for months</strong>Reduces weight by up to 40%. Concentrates sugar, flavour, acidity. Dry version → Amarone della Valpolicella. Sweet version (fermentation stopped early) → Recioto della Valpolicella.' },
-      { q: 'How does <em>Port</em> get its sweetness?', a: '<strong>Grape spirit added mid-fermentation</strong>Kills yeast → stops fermentation → residual sugar remains. Raises alcohol to ~19–20% ABV. Sweet, fortified. Douro Valley, Portugal. Originally developed for long sea voyages to England.' },
-      { q: 'What is the difference between <em>Fino</em> and <em>Oloroso</em> Sherry?', a: '<strong>Fino:</strong> Fortified to ~15% · aged under "flor" yeast layer · fresh, pale, dry · almond, chamomile.<br><strong>Oloroso:</strong> Fortified to ~18% (kills flor) · oxidative ageing · darker, nutty, full-bodied · walnut, dried fruit.' },
-      { q: 'What is <em>Pedro Ximénez (PX)</em> Sherry?', a: '<strong>Intensely sweet, dark, viscous Sherry</strong>PX grapes sun-dried to raisin concentration before pressing. Flavours: dried figs, chocolate, coffee, molasses. Often poured over vanilla ice cream. From Jerez, Spain.' },
-      { q: 'What flavours does <em>American oak</em> vs <em>French oak</em> give?', a: '<strong>American oak:</strong> Vanilla · coconut · smoke/toast (pronounced).<br><strong>French oak:</strong> Cedar · subtle spice · smoke (more restrained).<br>American oak has wider grain, releases flavours faster. New oak = more impact.' },
-      { q: 'What is <em>lees ageing</em> and what does it add?', a: '<strong>Ageing wine on spent yeast cells (lees)</strong>Autolysis (yeast breakdown) adds: biscuit, bread dough, cream, rich mouthfeel. Key for Champagne (min 15 months), Meursault, Fiano. The longer on lees, the more complexity.' },
-      { q: 'What is <em>carbonic maceration</em> and what does it produce?', a: '<strong>Whole grape bunch fermented uncrushed</strong>Fermentation inside intact berry → banana and candy (bubblegum) aromas. Used in Beaujolais (Gamay). Produces light, fresh, immediately drinkable wines.' },
-      { q: 'What are the <em>serving temperatures</em> for different wine styles?', a: '<strong>Sweet: 6–8°C · Sparkling: 6–10°C</strong>Light/medium white & rosé: 7–10°C<br>Full-bodied white: 10–13°C<br>Light red: 13–18°C<br>Medium/Full red: 15–18°C' },
-      { q: 'What are the <em>alcohol level categories</em> for still and fortified wines?', a: '<strong>Still: Low &lt;11% · Medium 11–13.9% · High 14%+</strong>Fortified: Low 15–16.4% · Medium 16.5–18.4% · High 18.5%+' },
-      { q: 'What are the <em>climate temperature thresholds</em> in wine?', a: '<strong>Cool: ≤16.5°C mean growing temp</strong>Moderate: 16.5–18.5°C<br>Warm: 18.5–21°C<br>Affects sugar ripeness, acidity, and body. Cool = higher acid, lower alcohol. Warm = lower acid, higher alcohol, riper fruit.' },
-      { q: 'What is <em>Cava</em> and how is it made?', a: '<strong>Traditional method sparkling wine — Spain</strong>Made from Macabeo, Xarel-lo, Parellada (indigenous grapes). In-bottle second fermentation like Champagne. Produced mainly in Catalunya. Less expensive than Champagne.' },
+      { q: 'What are the <em>alcohol level categories</em> for still wines?', a: '<strong>Low: below 11%</strong><br>Medium: 11%–13.9%<br><strong>High: 14%+</strong>' },
+      { q: 'What are the <em>alcohol level categories</em> for fortified wines?', a: '<strong>Low: 15%–16.4%</strong><br>Medium: 16.5%–18.4%<br><strong>High: 18.5%+</strong>' },
+      { q: 'What are the <em>climate temperature thresholds</em>?', a: '<strong>Cool:</strong> 16.5°C (62°F) or below<br><strong>Moderate:</strong> 16.5°C–18.5°C (62°F–65°F)<br><strong>Warm:</strong> 18.5°C–21°C (65°F–70°F)' },
+      { q: 'What are the <em>fermentation temperature</em> ranges?', a: '<strong>White or rosé wines:</strong> 12°C–22°C (54°F–72°F)<br><strong>Red wines:</strong> 20°C–32°C (68°F–90°F)<br>Cooler = preserves fresh fruit aromas. Warmer = extracts more colour and tannin.' },
+      { q: 'What is the serving temperature for <em>sweet wines</em>?', a: '<strong>6°C–8°C (43°F–46°F) — Well chilled</strong><br>Cold temperature balances sweetness and keeps the wine refreshing.' },
+      { q: 'What is the serving temperature for <em>sparkling wines</em>?', a: '<strong>6°C–10°C (43°F–50°F) — Well chilled</strong><br>Cold preserves bubbles and freshness.' },
+      { q: 'What is the serving temperature for <em>light/medium-bodied white or rosé</em>?', a: '<strong>7°C–10°C (45°F–50°F) — Chilled</strong><br>Preserves delicate aromas and refreshing acidity.' },
+      { q: 'What is the serving temperature for <em>full-bodied white</em>?', a: '<strong>10°C–13°C (50°F–55°F) — Lightly chilled</strong><br>Too cold mutes the complex oak and lees flavours.' },
+      { q: 'What is the serving temperature for <em>light-bodied red</em>?', a: '<strong>13°C–18°C (55°F–64°F) — Room temperature or lightly chilled</strong><br>Slightly chilled highlights fresh fruit character (e.g. Beaujolais, light Pinot Noir).' },
+      { q: 'What is the serving temperature for <em>medium/full-bodied red</em>?', a: '<strong>15°C–18°C (59°F–64°F) — Room temperature</strong><br>True "room temperature" in a wine context — not a warm modern room.' },
+      { q: 'What is the <em>Traditional Method</em> and which wines use it?', a: '<strong>Second fermentation in the bottle</strong><br>Creates bubbles + complexity (biscuit, bread, cream from lees). Used in: Champagne, Cava, Crémant. More expensive and complex than tank method.' },
+      { q: 'What is the <em>Tank (Charmat) Method</em> and which wine uses it?', a: '<strong>Second fermentation in sealed tanks</strong><br>Preserves fresh fruit aromas. Less expensive. Used for Prosecco (Glera grape, Veneto). Produces lighter, fruitier sparkling wines.' },
+      { q: 'What is <em>carbonic maceration</em>?', a: '<strong>Whole grape bunches fermented uncrushed</strong><br>Fermentation inside intact berry → banana and candy (bubblegum) aromas. Used in Beaujolais (Gamay). Light, fresh, early-drinking wines.' },
+      { q: 'What is <em>botrytis cinerea</em> (noble rot) and which wines use it?', a: '<strong>Beneficial mould that concentrates grapes</strong><br>Humid mornings + dry sunny afternoons. Dehydrates grapes → concentrated sugar + acidity + honey/apricot flavours.<br>Wines: Sauternes, Vouvray (sweet), Tokaji Aszú, Riesling Auslese.' },
+      { q: 'What is the <em>appassimento</em> method?', a: '<strong>Harvested grapes dried on racks for weeks/months</strong><br>Concentrates sugar, flavour, acidity. Reduces weight by up to 40%.<br>Dry version → Amarone della Valpolicella. Sweet version → Recioto della Valpolicella / Recioto di Soave.' },
+      { q: 'How does <em>Port</em> get its sweetness?', a: '<strong>Grape spirit added mid-fermentation</strong><br>Kills yeast → stops fermentation → residual sugar remains. Alcohol rises to ~19–20% ABV. Sweet, fortified. Douro Valley, Portugal.' },
+      { q: 'What is the difference between <em>Fino</em> and <em>Oloroso</em> Sherry?', a: '<strong>Fino:</strong> Fortified to ~15% · aged under "flor" yeast · fresh, pale, dry · almond, chamomile.<br><strong>Oloroso:</strong> Fortified to ~18% (kills flor) · oxidative ageing · darker, nutty, full-bodied · walnut, dried fruit.' },
+      { q: 'What is <em>lees ageing</em> and what flavours does it add?', a: '<strong>Ageing wine on spent yeast cells (lees)</strong><br>Autolysis adds: biscuit, bread dough, cream, rich mouthfeel. Key for Champagne (min 15 months NV), Meursault, Fiano.' },
+      { q: 'What flavours do <em>American oak</em> vs <em>French oak</em> contribute?', a: '<strong>American oak:</strong> Vanilla, coconut, smoke/toast (pronounced).<br><strong>French oak:</strong> Cedar, subtle spice, smoke (more restrained).<br>American oak has wider grain, releases flavours faster.' },
     ]
   }
 ];
@@ -768,6 +879,111 @@ let studyCards    = [];
 let cardIndex     = 0;
 let isFlipped     = false;
 let ratings       = {};
+let speedMode     = false;
+let speedTimer    = null;
+let speedSecs     = 15; // seconds per card in speed mode
+let speedLeft     = 0;
+const SPEED_TOTAL = 2 * Math.PI * 14; // circumference r=14
+
+// ── Study streak (sessions completed today) ──
+const STREAK_KEY = 'wset_flash_streak';
+function getStreak() { return ls_get(STREAK_KEY) || { count: 0, lastDate: '' }; }
+function bumpStreak() {
+  const today = new Date().toLocaleDateString();
+  const s = getStreak();
+  if (s.lastDate !== today) {
+    s.count = (s.lastDate === getPrevDay()) ? s.count + 1 : 1;
+    s.lastDate = today;
+    ls_set(STREAK_KEY, s);
+  }
+  return s;
+}
+function getPrevDay() {
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  return d.toLocaleDateString();
+}
+
+// ════════════════════════════════════════
+//  OVERALL MASTERY BANNER
+// ════════════════════════════════════════
+function updateMasteryBanner() {
+  const mastery = getMastery();
+  const customCards = getCustomCards();
+  const allDecks = [...DECKS, ...(customCards.length ? [{id:'custom',cards:customCards}] : [])];
+  let total = 0, known = 0;
+  allDecks.forEach(d => {
+    d.cards.forEach(c => {
+      total++;
+      if (mastery[cardKey({...c, deckId: d.id})] === 'know') known++;
+    });
+  });
+  if (!total) return;
+  const pct = Math.round((known/total)*100);
+  const banner = document.getElementById('masteryBanner');
+  banner.style.display = 'flex';
+  document.getElementById('mbLabel').textContent = `${pct}% mastered`;
+  document.getElementById('mbBar').style.width = pct + '%';
+  const s = getStreak();
+  document.getElementById('mbStreak').textContent = s.count >= 2 ? `🔥 ${s.count}-day streak` : s.lastDate === new Date().toLocaleDateString() ? '✓ Studied today' : '';
+}
+
+// ════════════════════════════════════════
+//  SPEED MODE
+// ════════════════════════════════════════
+function toggleSpeedMode() {
+  speedMode = !speedMode;
+  const btn = document.getElementById('speedBtn');
+  btn.textContent = `⏱️ Speed Mode: ${speedMode ? 'On' : 'Off'}`;
+  btn.classList.toggle('speed-on', speedMode);
+  toast(speedMode ? '⏱️ Speed mode on — 15 seconds per card!' : 'Speed mode off.');
+}
+
+function startSpeedTimer() {
+  if (!speedMode) { document.getElementById('timerRingWrap').style.display = 'none'; return; }
+  document.getElementById('timerRingWrap').style.display = 'block';
+  speedLeft = speedSecs;
+  updateTimerRing();
+  clearInterval(speedTimer);
+  speedTimer = setInterval(() => {
+    speedLeft--;
+    updateTimerRing();
+    if (speedLeft <= 0) {
+      clearInterval(speedTimer);
+      // Auto-flip if not flipped, then auto-advance after a beat
+      if (!isFlipped) flipCard();
+      setTimeout(() => {
+        if (cardIndex < studyCards.length - 1) nextCard();
+        else showSummary();
+      }, 1200);
+    }
+  }, 1000);
+}
+
+function stopSpeedTimer() { clearInterval(speedTimer); speedTimer = null; }
+
+function updateTimerRing() {
+  const frac = speedLeft / speedSecs;
+  const offset = SPEED_TOTAL * (1 - frac);
+  const fill = document.getElementById('timerRingFill');
+  fill.style.strokeDashoffset = offset;
+  fill.style.stroke = frac > 0.4 ? 'var(--gold-bright)' : frac > 0.2 ? '#D4803A' : '#C03030';
+  document.getElementById('timerLabel').textContent = speedLeft;
+}
+
+// ════════════════════════════════════════
+//  SPACED REPETITION
+// ════════════════════════════════════════
+function buildSpacedDeck(cards) {
+  // Weight cards by mastery: again=3 slots, close=2 slots, know=1 slot, unseen=2 slots
+  const mastery = getMastery();
+  const weighted = [];
+  cards.forEach(c => {
+    const r = mastery[cardKey(c)];
+    const slots = r === 'again' ? 3 : r === 'close' ? 2 : r === 'know' ? 1 : 2;
+    for (let i = 0; i < slots; i++) weighted.push({...c});
+  });
+  return shuffle(weighted);
+}
 
 // ════════════════════════════════════════
 //  DECK SELECT
@@ -858,8 +1074,12 @@ function startStudy() {
 
 function beginStudy(label) {
   cardIndex = 0; isFlipped = false;
+  stopSpeedTimer();
 
-  // Pre-load any persistent ratings for these cards
+  // Apply spaced repetition weighting
+  studyCards = buildSpacedDeck(studyCards);
+
+  // Pre-load persistent ratings for these cards
   const mastery = getMastery();
   ratings = {};
   studyCards.forEach((c, i) => {
@@ -925,14 +1145,28 @@ function showCard() {
   const c = studyCards[cardIndex];
   if (!c) return;
 
+  stopSpeedTimer();
   isFlipped = false;
   document.getElementById('cardInner').classList.remove('flipped');
   document.getElementById('ratingRow').classList.remove('show');
+
+  // Remove any previous SR badge
+  document.getElementById('cardFront').querySelector('.sr-badge')?.remove();
 
   document.getElementById('cardCat').textContent    = c.deckName || c.deckId;
   document.getElementById('cardCatBack').textContent = c.deckName || c.deckId;
   document.getElementById('cardQ').innerHTML = c.q;
   document.getElementById('cardA').innerHTML = c.a;
+
+  // Show "Study Again" badge if card is weighted (repeat appearance)
+  const mastery = getMastery();
+  const prevRating = mastery[cardKey(c)];
+  if (prevRating === 'again') {
+    const badge = document.createElement('div');
+    badge.className = 'sr-badge';
+    badge.textContent = 'Study Again';
+    document.getElementById('cardFront').appendChild(badge);
+  }
 
   const pct = (cardIndex / studyCards.length) * 100;
   document.getElementById('studyProg').style.width   = pct + '%';
@@ -949,19 +1183,28 @@ function showCard() {
     document.getElementById('ratingRow').classList.add('show');
     isFlipped = true;
     document.getElementById('cardInner').classList.add('flipped');
+  } else {
+    // Start speed timer only on unrated cards
+    startSpeedTimer();
   }
 }
 
 function flipCard() {
   isFlipped = !isFlipped;
   document.getElementById('cardInner').classList.toggle('flipped', isFlipped);
-  if (isFlipped) document.getElementById('ratingRow').classList.add('show');
+  if (isFlipped) {
+    document.getElementById('ratingRow').classList.add('show');
+    stopSpeedTimer();
+    document.getElementById('timerRingWrap').style.display = 'none';
+  }
 }
 
 function rate(r) {
   ratings[cardIndex] = r;
   updateMastery();
-  saveMasteryFromRatings(); // persist immediately
+  saveMasteryFromRatings();
+  stopSpeedTimer();
+  document.getElementById('timerRingWrap').style.display = 'none';
   setTimeout(() => {
     if (cardIndex < studyCards.length - 1) nextCard();
     else showSummary();
@@ -969,10 +1212,12 @@ function rate(r) {
 }
 
 function nextCard() {
+  stopSpeedTimer();
   if (cardIndex < studyCards.length - 1) { cardIndex++; showCard(); }
   else showSummary();
 }
 function prevCard() {
+  stopSpeedTimer();
   if (cardIndex > 0) { cardIndex--; showCard(); }
 }
 
@@ -988,6 +1233,8 @@ function updateMastery() {
 // ════════════════════════════════════════
 function showSummary() {
   saveMasteryFromRatings();
+  stopSpeedTimer();
+  bumpStreak();
 
   const vals = Object.values(ratings);
   const know  = vals.filter(v=>v==='know').length;
@@ -1103,7 +1350,7 @@ function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   window.scrollTo(0, 0);
-  if (id === 'deckSelect') buildDeckGrid();
+  if (id === 'deckSelect') { buildDeckGrid(); updateMasteryBanner(); }
   if (id === 'customCards') renderCustomList();
 }
 
@@ -1130,7 +1377,11 @@ document.addEventListener('keydown', e => {
     if (e.key === '2') rate('close');
     if (e.key === '3') rate('know');
   }
-  if (e.key === 'Escape' && ['customCards'].includes(active)) showScreen('deckSelect');
+  if (e.key === 'Escape') {
+    stopSpeedTimer();
+    if (['customCards'].includes(active)) showScreen('deckSelect');
+    else if (active === 'study') showScreen('deckSelect');
+  }
 });
 
 // Touch/swipe on card
@@ -1158,6 +1409,7 @@ document.addEventListener('DOMContentLoaded', () => {
 //  INIT
 // ════════════════════════════════════════
 buildDeckGrid();
+updateMasteryBanner();
 </script>
 <!-- ══════ CUSTOM CARDS ══════ -->
 <div class="screen" id="customCards">
